@@ -1,5 +1,7 @@
 // Italian. Keys are the English texts used in the app; every key must be translated (npm run i18n:check).
 export const it: Record<string, string> = {
+  'Your credit does not cover this plan and your gym does not take card payments. Ask the gym counter to add credit or to take your payment in cash.':
+    'Il tuo credito non copre questo piano e la tua palestra non accetta pagamenti con carta. Chiedi al banco della palestra di aggiungere credito o di prendere il pagamento in contanti.',
   Button: 'Pulsante',
   'Choose a colour combination.': 'Scegli una combinazione di colori.',
   'Choose the colours of your gym’s app for your team and your members, on the web and on the phone. Dark and light theme both stay, with your colours.':

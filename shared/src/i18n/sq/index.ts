@@ -1,5 +1,7 @@
 // Albanian. Keys are the English texts used in the app; every key must be translated (npm run i18n:check).
 export const sq: Record<string, string> = {
+  'Your credit does not cover this plan and your gym does not take card payments. Ask the gym counter to add credit or to take your payment in cash.':
+    'Krediti yt nuk e mbulon këtë plan dhe palestra jote nuk pranon pagesa me kartë. Kërkoji sportelit të palestrës të shtojë kredi ose të marrë pagesën me para në dorë.',
   Button: 'Butoni',
   'Choose a colour combination.': 'Zgjidh një kombinim ngjyrash.',
   'Choose the colours of your gym’s app for your team and your members, on the web and on the phone. Dark and light theme both stay, with your colours.':

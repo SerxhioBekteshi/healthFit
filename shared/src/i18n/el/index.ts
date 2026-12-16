@@ -1,5 +1,7 @@
 // Greek. Keys are the English texts used in the app; every key must be translated (npm run i18n:check).
 export const el: Record<string, string> = {
+  'Your credit does not cover this plan and your gym does not take card payments. Ask the gym counter to add credit or to take your payment in cash.':
+    'Η πίστωσή σου δεν καλύπτει αυτό το πλάνο και το γυμναστήριό σου δεν δέχεται πληρωμές με κάρτα. Ζήτα από τη ρεσεψιόν να προσθέσει πίστωση ή να δεχτεί την πληρωμή σε μετρητά.',
   Button: 'Κουμπί',
   'Choose a colour combination.': 'Επίλεξε έναν συνδυασμό χρωμάτων.',
   'Choose the colours of your gym’s app for your team and your members, on the web and on the phone. Dark and light theme both stay, with your colours.':

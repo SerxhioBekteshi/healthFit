@@ -242,6 +242,13 @@ export const SubscribeDialog: React.FC<SubscribeDialogProps> = ({
               )}
             </p>
           ) : null}
+          {open.balance && !open.card && !canPayWithBalance ? (
+            <p className="rounded-lg border border-warn/30 bg-warn/10 px-4 py-3 text-sm text-warn">
+              {t(
+                'Your credit does not cover this plan and your gym does not take card payments. Ask the gym counter to add credit or to take your payment in cash.'
+              )}
+            </p>
+          ) : null}
           {options
             .filter((option) => open[option.value])
             .map((option) => {
