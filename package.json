@@ -22,6 +22,7 @@
     "db:down": "docker compose down",
     "db:migrate": "npm run db:migrate -w backend",
     "db:seed": "npm run db:seed -w backend",
+    "db:credit": "npm run db:credit -w backend",
     "db:studio": "npm run db:studio -w backend"
   },
   "devDependencies": {

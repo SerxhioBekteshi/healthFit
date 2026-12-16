@@ -34,7 +34,7 @@ npm run dev:backend                    # API on http://localhost:4000
 npm run dev:frontend                   # web app on http://localhost:5173
 ```
 
-Seeded accounts use the password `Password123!` (for example `owner@platform.test`, `admin@alpha.test`, `client@alpha.test`). Re-run `npm run db:seed` after schema changes. If `prisma generate` fails with EPERM on Windows, stop the API first.
+Seeded accounts use the password `Password123!` (for example `owner@platform.test`, `admin@alpha.test`, `client@alpha.test`). Re-run `npm run db:seed` after schema changes. To give every client without it a dev starter credit (10000 ALL, or 1000 EUR/GBP, by the gym's currency), run `npm run db:credit`; it only adds to clients that don't have it yet, so run it again whenever you add clients. It refuses to run in production. If `prisma generate` fails with EPERM on Windows, stop the API first.
 
 Check it works: `GET http://localhost:4000/health` returns `{ "status": "ok" }`, the seeded super admin, gym admin and client can sign in, and Gym A's admin cannot see Gym B's data.
 
