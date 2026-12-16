@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { signupRequestsService } from '@/services/signup-requests';
 import type {
+  ApproveSignupRequestValues,
   RejectSignupRequestValues,
   SignupRequestValues,
 } from '@gym/shared/validation/signup-requests';
@@ -20,12 +21,19 @@ export const useSignupRequests = () => {
 
   const approveRequest = useMutation({
     meta: { success: 'Request approved. The gym and its admin were created.' },
-    mutationFn: (id: string) => signupRequestsService.approve(id),
+    mutationFn: ({
+      id,
+      input,
+    }: {
+      id: string;
+      input: ApproveSignupRequestValues;
+    }) => signupRequestsService.approve(id, input),
     onSuccess: async () => {
       await Promise.all([
         invalidate(),
         queryClient.invalidateQueries({ queryKey: ['gyms'] }),
         queryClient.invalidateQueries({ queryKey: ['gym-admins'] }),
+        queryClient.invalidateQueries({ queryKey: ['gym-subscriptions'] }),
       ]);
     },
   });

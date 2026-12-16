@@ -1,4 +1,5 @@
 import type { CountryCode } from '../gyms';
+import type { GymSubscriptionCycle } from '../gym-subscriptions';
 
 export type SignupRequestStatus = 'pending' | 'approved' | 'rejected';
 
@@ -14,6 +15,13 @@ export interface SignupRequest {
   address: string;
   locationsCount: number;
   notes: string;
+  // What the owner chose while applying; the platform can still change it when approving.
+  planId: string | null;
+  planName: string | null;
+  cycle: GymSubscriptionCycle;
+  subdomain: string;
+  // The gym's own domain (paid add-on); empty when it stays on the platform address.
+  customDomain: string;
   status: SignupRequestStatus;
   reviewNote: string;
   reviewedAt: string | null;

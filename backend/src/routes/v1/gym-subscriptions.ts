@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { ok, parseBody, withPlatform } from '@/http/withTenant';
+import { ok, parseBody, withPlatform, withTenant } from '@/http/withTenant';
 import { gymSubscriptionService } from '@/services/gym-subscriptions';
 import {
   createGymSubscriptionSchema,
@@ -9,6 +9,13 @@ import {
 } from '@gym/shared/validation/gym-subscriptions';
 
 export const gymSubscriptionsRouter = Router();
+
+gymSubscriptionsRouter.get(
+  '/mine',
+  withTenant(['gym_admin'], async (ctx) =>
+    ok(await gymSubscriptionService.mine(ctx))
+  )
+);
 
 gymSubscriptionsRouter.get(
   '/',
@@ -37,6 +44,13 @@ gymSubscriptionsRouter.patch(
     const { status } = parseBody(req, subscriptionStatusSchema);
     return ok(await gymSubscriptionService.setStatus(ctx, params.id, status));
   })
+);
+
+gymSubscriptionsRouter.post(
+  '/suspend-overdue',
+  withPlatform(async (ctx) =>
+    ok(await gymSubscriptionService.suspendOverdue(ctx))
+  )
 );
 
 gymSubscriptionsRouter.post(

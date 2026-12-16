@@ -5,11 +5,15 @@ import { Button } from '@/components/ui/Button';
 import { FilterSelect } from '@/components/ui/FilterSelect';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Table, type Column } from '@/components/ui/Table';
-import { useGyms } from '@/hooks/gyms';
+import { useGyms, usePlatformDomainSettings } from '@/hooks/gyms';
 import { useConfirm } from '@/hooks/confirm';
 import { useTableController } from '@/hooks/table';
 import { t } from '@/i18n';
 import { countryNames } from '@/utils/constants/countries';
+import {
+  customDomainStatusLabels,
+  customDomainStatusTone,
+} from '@/utils/constants/labels';
 import type { Gym } from '@gym/shared/types';
 import type { GymFormValues } from '@gym/shared/validation/gyms';
 import { GymFormDrawer } from './GymFormDrawer';
@@ -17,11 +21,21 @@ import { GymFormDrawer } from './GymFormDrawer';
 type StatusFilter = 'all' | 'active' | 'inactive';
 
 export const GymsPage: React.FC = () => {
-  const { gyms, isLoading, error, createGym, updateGym, setGymActive } =
-    useGyms();
+  const {
+    gyms,
+    isLoading,
+    error,
+    createGym,
+    updateGym,
+    setGymActive,
+    verifyDomain,
+  } = useGyms();
+  const { data: domainSettings } = usePlatformDomainSettings();
   const { confirm, dialog } = useConfirm();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [editing, setEditing] = useState<Gym | null>(null);
+  // The gym is looked up in the list so the drawer shows the result of a DNS check right away.
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = gyms.find((gym) => gym.id === editingId) ?? null;
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
 
   const saveMutation = editing ? updateGym : createGym;
@@ -30,7 +44,7 @@ export const GymsPage: React.FC = () => {
   const openDrawer = (gym: Gym | null): void => {
     createGym.reset();
     updateGym.reset();
-    setEditing(gym);
+    setEditingId(gym?.id ?? null);
     setIsDrawerOpen(true);
   };
 
@@ -84,18 +98,38 @@ export const GymsPage: React.FC = () => {
       key: 'domain',
       header: t('Domain'),
       cell: (gym) => (
-        <span className="font-mono text-xs text-bone/60">
-          {gym.customDomain ||
-            (gym.subdomain ? `${gym.subdomain}.platform.com` : '—')}
-        </span>
+        <div>
+          <span className="font-mono text-xs text-bone/60">
+            {gym.host || '—'}
+          </span>
+          {gym.customDomainStatus !== 'none' ? (
+            <p className="mt-1">
+              <Badge tone={customDomainStatusTone[gym.customDomainStatus]}>
+                {customDomainStatusLabels[gym.customDomainStatus]}
+              </Badge>
+            </p>
+          ) : null}
+        </div>
       ),
     },
     {
       key: 'status',
       header: t('Status'),
       cell: (gym) => (
-        <Badge tone={gym.isActive ? 'success' : 'neutral'}>
-          {gym.isActive ? t('Active') : t('Inactive')}
+        <Badge
+          tone={
+            gym.suspendedForNonPayment
+              ? 'danger'
+              : gym.isActive
+                ? 'success'
+                : 'neutral'
+          }
+        >
+          {gym.suspendedForNonPayment
+            ? t('Closed: unpaid')
+            : gym.isActive
+              ? t('Active')
+              : t('Inactive')}
         </Badge>
       ),
     },
@@ -200,9 +234,14 @@ export const GymsPage: React.FC = () => {
       <GymFormDrawer
         isOpen={isDrawerOpen}
         gym={editing}
+        domainSettings={domainSettings}
+        isVerifying={verifyDomain.isPending}
         isPending={saveMutation.isPending}
         serverError={serverError}
         onSubmit={onSubmit}
+        onVerifyDomain={() => {
+          if (editing) verifyDomain.mutate(editing.id);
+        }}
         onClose={() => setIsDrawerOpen(false)}
       />
       {dialog}

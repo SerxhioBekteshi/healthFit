@@ -1,5 +1,156 @@
 // Albanian. Keys are the English texts used in the app; every key must be translated (npm run i18n:check).
 export const sq: Record<string, string> = {
+  Button: 'Butoni',
+  'Choose a colour combination.': 'Zgjidh një kombinim ngjyrash.',
+  'Choose the colours of your gym’s app for your team and your members, on the web and on the phone. Dark and light theme both stay, with your colours.':
+    'Zgjidh ngjyrat e aplikacionit të palestrës për ekipin dhe anëtarët e tu, në ueb dhe në telefon. Tema e errët dhe e çelët mbeten, me ngjyrat e tua.',
+  'Colour combinations': 'Kombinimet e ngjyrave',
+  Colours: 'Ngjyrat',
+  'Colours can be changed once your plan includes your own domain.':
+    'Ngjyrat mund të ndryshohen kur plani yt përfshin domenin tënd.',
+  'Colours saved.': 'Ngjyrat u ruajtën.',
+  Crimson: 'Karmin',
+  Default: 'Standard',
+  Forest: 'Pyll',
+  Gold: 'Ar',
+  Link: 'Lidhje',
+  Monochrome: 'Monokrom',
+  Ocean: 'Oqean',
+  Royal: 'Mbretëror',
+  Sunset: 'Perëndim',
+  'Your own colours come with your own domain. Try the combinations below; to save one, ask the platform to add the custom domain add-on to your plan.':
+    'Ngjyrat e tua vijnë me domenin tënd. Provo kombinimet më poshtë; për të ruajtur një, kërkoji platformës ta shtojë shtesën e domenit të veçantë te plani yt.',
+  'First payment: {{amount}} (setup fee {{fee}} included). Locations: {{locations}}.':
+    'Pagesa e parë: {{amount}} (përfshin tarifën e hapjes {{fee}}). Lokacione: {{locations}}.',
+  'Use letters or numbers in the gym name to get your own domain.':
+    'Përdor shkronja ose numra në emrin e palestrës për të pasur domenin tënd.',
+  'Choose a plan to add your own domain.':
+    'Zgjidh një plan për të shtuar domenin tënd.',
+  'Next payment': 'Pagesa e radhës',
+  'No plan has been set up for your gym yet.':
+    'Për palestrën tënde nuk është caktuar ende asnjë plan.',
+  None: 'Asnjë',
+  'Not included': 'Nuk përfshihet',
+  'Not paid yet': 'Ende e papaguar',
+  'Not set yet': 'Ende pa caktuar',
+  'Nothing to pay': 'Asgjë për të paguar',
+  'One-time setup fee': 'Tarifa e hapjes (një herë)',
+  'Own domain': 'Domeni yt',
+  'Own domain add-on ({{cycle}})': 'Shtesa e domenit tënd ({{cycle}})',
+  Paid: 'E paguar',
+  'Plan and billing': 'Plani dhe pagesat',
+  'Plan price ({{cycle}})': 'Çmimi i planit ({{cycle}})',
+  'Platform address': 'Adresa në platformë',
+  'Recent payments': 'Pagesat e fundit',
+  'That subdomain or domain is already in use.':
+    'Ky nëndomen ose domen është tashmë në përdorim.',
+  "This plan is in a different currency than your country's.":
+    'Ky plan është në një monedhë tjetër nga ajo e shtetit tënd.',
+  'Want your own domain, like yourgym.com? Ask the platform to add the custom domain add-on to your plan. Members can keep using your platform address.':
+    'Dëshiron domenin tënd, si yourgym.com? Kërkoji platformës ta shtojë shtesën e domenit të veçantë te plani yt. Anëtarët mund të vazhdojnë të përdorin adresën tënde në platformë.',
+  'What your gym pays the platform for hosting, and the address it is reached at.':
+    'Çfarë i paguan palestra jote platformës për hostimin, dhe adresa ku gjendet.',
+  'Where your members find you': 'Ku të gjejnë anëtarët e tu',
+  'Your plan includes your own domain. Tell the platform which domain you want and the DNS records will appear here.':
+    'Plani yt përfshin domenin tënd. Tregoji platformës cilin domen dëshiron dhe regjistrimet DNS do të shfaqen këtu.',
+  'includes setup fee': 'përfshin tarifën e hapjes',
+  plans: 'planet',
+  '{{used}} / {{limit}} locations': '{{used}} / {{limit}} lokacione',
+  '+ {{amount}} custom domain': '+ {{amount}} domen i veçantë',
+  '+ {{amount}} setup fee (unpaid)': '+ {{amount}} tarifë hapjeje (e papaguar)',
+  '1. CNAME record: point the domain to':
+    '1. Regjistrimi CNAME: drejto domenin te',
+  '2. TXT record at {{name}}': '2. Regjistrimi TXT te {{name}}',
+  'A gym still unpaid after the grace period is closed.':
+    'Një palestër që nuk ka paguar pas periudhës së tolerancës mbyllet.',
+  'A plan only fits gyms that bill in this currency.':
+    'Një plan u përshtatet vetëm palestrave që faturohen në këtë monedhë.',
+  "Add the custom domain add-on to the gym's subscription first.":
+    'Së pari shto shtesën e domenit të veçantë te abonimi i palestrës.',
+  'Add-on price per billing period': 'Çmimi i shtesës për periudhë faturimi',
+  'Changes apply to new subscriptions. Gyms already on this plan keep their terms.':
+    'Ndryshimet vlejnë për abonimet e reja. Palestrat që janë tashmë në këtë plan i ruajnë kushtet e tyre.',
+  'Charged on top when the gym uses its own domain.':
+    'Faturohet shtesë kur palestra përdor domenin e vet.',
+  'Check DNS now': 'Kontrollo DNS tani',
+  'Choose a plan.': 'Zgjidh një plan.',
+  'Choose the currency.': 'Zgjidh monedhën.',
+  'Close gyms with unpaid subscriptions?':
+    'Të mbyllen palestrat me abonim të papaguar?',
+  'Close unpaid gyms': 'Mbyll palestrat e papaguara',
+  'Closed: unpaid': 'Mbyllur: e papaguar',
+  'Create Plan': 'Krijo plan',
+  'Create plan': 'Krijo plan',
+  'Create the tiers you want to sell to gyms.':
+    'Krijo nivelet që do t’u shesësh palestrave.',
+  'Custom deal': 'Marrëveshje e veçantë',
+  'Custom domain / month': 'Domen i veçantë / muaj',
+  'Custom domain add-on (per month)': 'Shtesa e domenit të veçantë (në muaj)',
+  'Custom domain add-on (the gym uses its own domain)':
+    'Shtesa e domenit të veçantë (palestra përdor domenin e vet)',
+  'DNS changes can take a few hours. The domain serves the gym once the TXT record is found.':
+    'Ndryshimet e DNS mund të zgjasin disa orë. Domeni shërben palestrën sapo të gjendet regjistrimi TXT.',
+  'DNS records for {{domain}}': 'Regjistrimet DNS për {{domain}}',
+  'Domain verified.': 'Domeni u verifikua.',
+  'Edit Plan': 'Ndrysho planin',
+  'First payment due': 'Pagesa e parë e duhur më',
+  'Gyms that are still unpaid after the grace period are closed until they pay. Their data is kept. This also runs on its own in production.':
+    'Palestrat që nuk kanë paguar pas periudhës së tolerancës mbyllen derisa të paguajnë. Të dhënat e tyre ruhen. Kjo ekzekutohet edhe vetë në prodhim.',
+  'It includes the one-time setup fee of {{fee}}.':
+    'Përfshin tarifën e hapjes prej {{fee}}, që paguhet një herë.',
+  'Leave empty for no limit.': 'Lëre bosh për pa kufi.',
+  'Leave empty to set it later.': 'Lëre bosh për ta vendosur më vonë.',
+  Limits: 'Kufijtë',
+  'Location limit': 'Kufiri i lokacioneve',
+  'Monthly price': 'Çmimi mujor',
+  'Next payment: {{amount}}': 'Pagesa tjetër: {{amount}}',
+  'No custom domain': 'Pa domen të veçantë',
+  'No plan yet': 'Ende pa plan',
+  'No plans yet': 'Ende pa plane',
+  'One time, charged with the first payment.':
+    'Një herë, faturohet me pagesën e parë.',
+  'Pick a plan to fill in its prices and limits, or set a custom deal.':
+    'Zgjidh një plan për të plotësuar çmimet dhe kufijtë e tij, ose vendos një marrëveshje të veçantë.',
+  'Pick a plan to start the subscription now, with its setup fee and limits. Or leave it and subscribe the gym later.':
+    'Zgjidh një plan për ta nisur abonimin tani, me tarifën e hapjes dhe kufijtë e tij. Ose lëre dhe abonoje palestrën më vonë.',
+  'Plan not found.': 'Plani nuk u gjet.',
+  'Plan status updated.': 'Statusi i planit u përditësua.',
+  Plans: 'Planet',
+  'Platform plan': 'Plani i platformës',
+  'Powered by HealthFIT': 'Mundësuar nga HealthFIT',
+  'Save, then publish the DNS records shown below.':
+    'Ruaje, pastaj publiko regjistrimet DNS të shfaqura më poshtë.',
+  'Search by plan name': 'Kërko sipas emrit të planit',
+  'Setup fee': 'Tarifa e hapjes',
+  'Sign in to see your membership, check-ins and balance.':
+    'Hyr për të parë anëtarësimin, check-in-et dhe balancën tënde.',
+  'The first payment is due on this date. A gym still unpaid after the grace period is closed.':
+    'Pagesa e parë duhet në këtë datë. Një palestër që nuk ka paguar pas periudhës së tolerancës mbyllet.',
+  'The limit is too high.': 'Kufiri është shumë i lartë.',
+  'The limit must be at least 1.': 'Kufiri duhet të jetë të paktën 1.',
+  'The setup fee was already paid.': 'Tarifa e hapjes është paguar tashmë.',
+  'The tiers you sell to gyms. Price them above your hosting, support and payment costs.':
+    'Nivelet që u shet palestrave. Çmimi duhet të jetë mbi kostot e hostimit, mbështetjes dhe pagesave.',
+  'This gym has no custom domain.': 'Kjo palestër nuk ka domen të veçantë.',
+  'This gym has reached the location limit of its plan.':
+    'Kjo palestër ka arritur kufirin e lokacioneve të planit të saj.',
+  "This plan is in a different currency than the gym's.":
+    'Ky plan është në një monedhë tjetër nga ajo e palestrës.',
+  'This subdomain is reserved.': 'Ky nëndomen është i rezervuar.',
+  'Unpaid gyms were closed.': 'Palestrat e papaguara u mbyllën.',
+  'Update plan': 'Përditëso planin',
+  Usage: 'Përdorimi',
+  'Use 3 to 63 characters, starting and ending with a letter or number.':
+    'Përdor 3 deri në 63 karaktere, duke filluar dhe mbaruar me shkronjë ose numër.',
+  'Use the subdomain field for addresses on the platform domain.':
+    'Përdor fushën e nëndomenit për adresat në domenin e platformës.',
+  Verified: 'Verifikuar',
+  'Waiting for DNS': 'Në pritje të DNS',
+  'We could not find the DNS record yet. Changes can take a few hours to appear; try again later.':
+    'Ende nuk e gjetëm regjistrimin DNS. Ndryshimet mund të zgjasin disa orë; provo përsëri më vonë.',
+  'Welcome to {{gym}}': 'Mirë se vjen në {{gym}}',
+  'Yearly price': 'Çmimi vjetor',
+  'incl. {{amount}} setup fee': 'përfshin tarifën e hapjes {{amount}}',
   '& revenue': '& të ardhurat',
   '& lockers': '& dollapë',
   '(tap to fill it in).': '(trokit për ta plotësuar).',

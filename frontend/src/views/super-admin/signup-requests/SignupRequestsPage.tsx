@@ -1,18 +1,20 @@
 import React, { useState } from 'react';
-import { Alert } from '@/components/ui/Alert';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { FilterSelect } from '@/components/ui/FilterSelect';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Table, type Column } from '@/components/ui/Table';
-import { useConfirm } from '@/hooks/confirm';
+import { usePlatformDomainSettings } from '@/hooks/gyms';
+import { usePlatformPlans } from '@/hooks/platform-plans';
 import { useSignupRequests } from '@/hooks/signup-requests';
 import { useTableController } from '@/hooks/table';
 import { t } from '@/i18n';
 import { countryNames } from '@/utils/constants/countries';
 import { formatDate } from '@/utils/format';
 import type { SignupRequest, SignupRequestStatus } from '@gym/shared/types';
+import type { ApproveSignupRequestValues } from '@gym/shared/validation/signup-requests';
+import { ApproveRequestModal } from './ApproveRequestModal';
 import { RejectRequestModal } from './RejectRequestModal';
 import {
   SignupRequestDetailsDrawer,
@@ -25,25 +27,28 @@ type StatusFilter = SignupRequestStatus | 'all';
 export const SignupRequestsPage: React.FC = () => {
   const { requests, isLoading, error, approveRequest, rejectRequest } =
     useSignupRequests();
-  const { confirm, dialog } = useConfirm();
+  const { plans } = usePlatformPlans();
+  const { data: domainSettings } = usePlatformDomainSettings();
   const [status, setStatus] = useState<StatusFilter>('pending');
   const [viewing, setViewing] = useState<SignupRequest | null>(null);
+  const [approving, setApproving] = useState<SignupRequest | null>(null);
   const [rejecting, setRejecting] = useState<SignupRequest | null>(null);
 
   const countOf = (value: SignupRequestStatus): number =>
     requests.filter((request) => request.status === value).length;
 
-  const askApprove = (request: SignupRequest): void =>
-    confirm({
-      title: t('Approve {{gym}}?', { gym: request.gymName }),
-      description: t(
-        'This creates the gym and an admin account for {{name}} ({{email}}). They can sign in right away with the password they chose.',
-        { name: request.ownerName, email: request.email }
-      ),
-      confirmLabel: t('Approve'),
-      tone: 'primary',
-      onConfirm: () => approveRequest.mutate(request.id),
-    });
+  const askApprove = (request: SignupRequest): void => {
+    approveRequest.reset();
+    setApproving(request);
+  };
+
+  const onApprove = (input: ApproveSignupRequestValues): void => {
+    if (!approving) return;
+    approveRequest.mutate(
+      { id: approving.id, input },
+      { onSuccess: () => setApproving(null) }
+    );
+  };
 
   const onReject = (note: string): void => {
     if (!rejecting) return;
@@ -173,10 +178,6 @@ export const SignupRequestsPage: React.FC = () => {
         )}
       />
 
-      {approveRequest.error ? (
-        <Alert className="mb-4">{approveRequest.error.message}</Alert>
-      ) : null}
-
       <Table
         controller={table}
         rowKey={(request) => request.id}
@@ -225,13 +226,21 @@ export const SignupRequestsPage: React.FC = () => {
         request={viewing}
         onClose={() => setViewing(null)}
       />
+      <ApproveRequestModal
+        request={approving}
+        plans={plans}
+        platformDomain={domainSettings?.platformDomain ?? '…'}
+        isPending={approveRequest.isPending}
+        serverError={approveRequest.error?.message ?? null}
+        onClose={() => setApproving(null)}
+        onApprove={onApprove}
+      />
       <RejectRequestModal
         request={rejecting}
         isPending={rejectRequest.isPending}
         onClose={() => setRejecting(null)}
         onReject={onReject}
       />
-      {dialog}
     </>
   );
 };

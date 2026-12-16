@@ -3,6 +3,7 @@ import { Badge, type BadgeTone } from '@/components/ui/Badge';
 import { Drawer } from '@/components/ui/Drawer';
 import { msg, t, translated } from '@/i18n';
 import { countryNames } from '@/utils/constants/countries';
+import { subscriptionCycleLabels } from '@/utils/constants/labels';
 import { formatDateTime } from '@/utils/format';
 import type { SignupRequest, SignupRequestStatus } from '@gym/shared/types';
 
@@ -64,6 +65,16 @@ export const SignupRequestDetailsDrawer: React.FC<
             value={String(request.locationsCount)}
           />
           <Detail label={t('Notes')} value={request.notes} />
+          <Detail
+            label={t('Platform plan')}
+            value={
+              request.planName
+                ? `${request.planName} (${subscriptionCycleLabels[request.cycle]})`
+                : ''
+            }
+          />
+          <Detail label={t('Subdomain')} value={request.subdomain} />
+          <Detail label={t('Custom Domain')} value={request.customDomain} />
           <Detail
             label={t('Submitted')}
             value={formatDateTime(request.createdAt)}

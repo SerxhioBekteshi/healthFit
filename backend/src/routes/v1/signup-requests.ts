@@ -3,6 +3,7 @@ import { ok, parseBody, withPlatform, withPublic } from '@/http/withTenant';
 import { signupRateLimit } from '@/http/rateLimit';
 import { signupRequestService } from '@/services/signup-requests';
 import {
+  approveSignupRequestSchema,
   rejectSignupRequestSchema,
   signupRequestSchema,
 } from '@gym/shared/validation/signup-requests';
@@ -29,8 +30,14 @@ signupRequestsRouter.get(
 
 signupRequestsRouter.post(
   '/:id/approve',
-  withPlatform(async (ctx, _req, params) =>
-    ok(await signupRequestService.approve(ctx, params.id))
+  withPlatform(async (ctx, req, params) =>
+    ok(
+      await signupRequestService.approve(
+        ctx,
+        params.id,
+        parseBody(req, approveSignupRequestSchema)
+      )
+    )
   )
 );
 

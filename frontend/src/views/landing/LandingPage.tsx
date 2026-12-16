@@ -5,6 +5,7 @@ import { LandingFooter } from '@/components/landing/LandingFooter';
 import { LandingNav } from '@/components/landing/LandingNav';
 import { Manifesto } from '@/components/landing/Manifesto';
 import { Marquee } from '@/components/landing/Marquee';
+import { Pricing } from '@/components/landing/Pricing';
 import { Principles } from '@/components/landing/Principles';
 import { RoleTabs } from '@/components/landing/RoleTabs';
 import { ScrollProgress } from '@/components/landing/ScrollProgress';
@@ -29,6 +30,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <Showcase />
       <Principles />
       <RoleTabs />
+      <Pricing />
       <FinalCta ctaHref={ctaHref} ctaLabel={ctaLabel} />
     </main>
     <LandingFooter ctaHref={ctaHref} ctaLabel={ctaLabel} />

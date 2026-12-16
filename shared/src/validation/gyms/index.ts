@@ -52,6 +52,74 @@ export const COUNTRY_TIMEZONES: Record<(typeof COUNTRY_CODES)[number], string> =
     GR: 'Europe/Athens',
   };
 
+// Names the platform keeps for itself (its own pages, mail and DNS), so a gym cannot take them.
+export const RESERVED_SUBDOMAINS: readonly string[] = [
+  'admin',
+  'api',
+  'app',
+  'assets',
+  'billing',
+  'blog',
+  'cdn',
+  'cname',
+  'dashboard',
+  'dev',
+  'docs',
+  'ftp',
+  'healthfit',
+  'help',
+  'imap',
+  'login',
+  'mail',
+  'owner',
+  'platform',
+  'pop',
+  'smtp',
+  'staging',
+  'static',
+  'status',
+  'support',
+  'test',
+  'www',
+];
+
+// Empty means the gym has no subdomain. Otherwise a DNS label: 3 to 63 letters, digits or hyphens,
+// starting and ending with a letter or digit.
+export const subdomainSchema = z
+  .string()
+  .trim()
+  .refine(
+    (value) => value === '' || /^[a-z0-9-]+$/.test(value),
+    'Subdomain can only contain lowercase letters, numbers, and hyphens.'
+  )
+  .refine(
+    (value) =>
+      value === '' || /^[a-z0-9]([a-z0-9-]{1,61})[a-z0-9]$/.test(value),
+    'Use 3 to 63 characters, starting and ending with a letter or number.'
+  )
+  .refine(
+    (value) => !RESERVED_SUBDOMAINS.includes(value),
+    'This subdomain is reserved.'
+  );
+
+// Empty means the gym uses only its address on the platform.
+export const customDomainSchema = emptyOr(
+  /^([a-z0-9-]+\.)+[a-z]{2,}$/i,
+  'Enter a valid domain (e.g. yourgym.com).'
+);
+
+// The own domain a gym gets with the add-on is never typed in: it is built from the gym's name,
+// like healthfit.alphagym.com. Empty when the name has no letters or numbers to build it from.
+export const ownDomainFor = (gymName: string): string => {
+  const label = gymName
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+    .slice(0, 50);
+  return label ? `healthfit.${label}.com` : '';
+};
+
 export const gymFormSchema = z
   .object({
     name: z.string().trim().min(1, 'Gym name is required.'),
@@ -68,14 +136,8 @@ export const gymFormSchema = z
     address: z.string().trim(),
     contactEmail: emptyOr(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Enter a valid email.'),
     contactPhone: z.string().trim(),
-    subdomain: emptyOr(
-      /^[a-z0-9-]+$/,
-      'Subdomain can only contain lowercase letters, numbers, and hyphens.'
-    ),
-    customDomain: emptyOr(
-      /^([a-z0-9-]+\.)+[a-z]{2,}$/i,
-      'Enter a valid domain (e.g. yourgym.com).'
-    ),
+    subdomain: subdomainSchema,
+    customDomain: customDomainSchema,
   })
   .refine((gym) => gym.opensAt < gym.closesAt, {
     message: 'Closing time must be after opening time.',
@@ -85,3 +147,7 @@ export const gymFormSchema = z
 export type GymFormValues = z.infer<typeof gymFormSchema>;
 
 export const gymStatusSchema = z.object({ isActive: z.boolean() });
+
+export const gymBrandingQuerySchema = z.object({
+  host: z.string().trim().min(1).max(253),
+});

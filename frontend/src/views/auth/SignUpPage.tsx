@@ -9,6 +9,7 @@ import { BrandMark } from '@/components/ui/BrandMark';
 import { BrandName } from '@/components/ui/BrandName';
 import { Button } from '@/components/ui/Button';
 import { useSubmitSignupRequest } from '@/hooks/signup-requests';
+import { SignupPlanFields } from '@/views/auth/SignupPlanFields';
 import type { CountryCode, CurrencyCode } from '@gym/shared/types';
 import { COUNTRY_CODES, COUNTRY_CURRENCIES } from '@gym/shared/validation/gyms';
 import {
@@ -58,12 +59,7 @@ const Confirmation: React.FC = () => (
 
 export const SignUpPage: React.FC = () => {
   const submitRequest = useSubmitSignupRequest();
-  const {
-    register,
-    handleSubmit,
-    watch,
-    formState: { errors },
-  } = useForm<SignupRequestValues>({
+  const form = useForm<SignupRequestValues>({
     resolver: zodResolver(signupRequestSchema),
     defaultValues: {
       ownerName: '',
@@ -76,9 +72,17 @@ export const SignUpPage: React.FC = () => {
       address: '',
       locationsCount: 1,
       notes: '',
+      planId: null,
+      cycle: 'monthly',
+      subdomain: '',
+      ownDomain: false,
       company: '',
     },
   });
+  const { register, handleSubmit, watch } = form;
+  const {
+    formState: { errors },
+  } = form;
 
   const field = { translate: false } as const;
 
@@ -277,6 +281,8 @@ export const SignUpPage: React.FC = () => {
                   </FormField>
                 </div>
               </fieldset>
+
+              <SignupPlanFields form={form} />
 
               {/* Hidden from people; bots fill it in and are ignored by the server. */}
               <div

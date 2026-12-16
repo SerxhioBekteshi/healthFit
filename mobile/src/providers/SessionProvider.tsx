@@ -15,6 +15,7 @@ import { authService } from '@/services/auth';
 import { memberPassStore } from '@/storage/member-pass';
 import { tokenStore } from '@/storage/token';
 import { loadThemePreference } from '@/theme/preference';
+import { setGymTheme } from '@/theme/gym-palette';
 import { toast } from '@/utils/toast';
 import type { User } from '@gym/shared/types';
 import type { LoginFormValues } from '@gym/shared/validation/auth';
@@ -69,6 +70,8 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({
     statusRef.current = next.status;
     // The gym's country sets the starting language; an explicit choice wins.
     if (next.user?.gymCountry) applyCountryLanguage(next.user.gymCountry);
+    // The gym's colours; the platform default again once signed out.
+    setGymTheme(next.user?.gymTheme ?? 'default');
     setState(next);
   }, []);
 

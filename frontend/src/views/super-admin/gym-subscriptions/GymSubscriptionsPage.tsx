@@ -6,10 +6,12 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { Table, type Column } from '@/components/ui/Table';
 import { useGyms } from '@/hooks/gyms';
 import { useGymSubscriptions } from '@/hooks/gym-subscriptions';
+import { usePlatformPlans } from '@/hooks/platform-plans';
 import { useConfirm } from '@/hooks/confirm';
 import { useTableController } from '@/hooks/table';
 import { t } from '@/i18n';
 import { formatDay, formatMoney } from '@/utils/format';
+import { limitText } from '@/utils/limits';
 import type { GymSubscription } from '@gym/shared/types';
 import {
   subscriptionCycleLabels,
@@ -33,7 +35,9 @@ export const GymSubscriptionsPage: React.FC = () => {
     updateSubscription,
     setSubscriptionStatus,
     recordPayment,
+    suspendOverdue,
   } = useGymSubscriptions();
+  const { plans } = usePlatformPlans();
   const { confirm, dialog } = useConfirm();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -47,7 +51,10 @@ export const GymSubscriptionsPage: React.FC = () => {
   }, [gyms, subscriptions]);
 
   const saveMutation = editing ? updateSubscription : createSubscription;
-  const actionError = setSubscriptionStatus.error?.message ?? null;
+  const actionError =
+    setSubscriptionStatus.error?.message ??
+    suspendOverdue.error?.message ??
+    null;
 
   const openForm = (subscription: GymSubscription | null): void => {
     createSubscription.reset();
@@ -63,9 +70,13 @@ export const GymSubscriptionsPage: React.FC = () => {
         await updateSubscription.mutateAsync({
           subscriptionId: editing.id,
           input: {
+            planId: values.planId,
             planName: values.planName,
             cycle: values.cycle,
             price: values.price,
+            setupFee: values.setupFee,
+            maxLocations: values.maxLocations,
+            customDomainPrice: values.customDomainPrice,
           },
         });
         setFeedback(t('Subscription updated.'));
@@ -114,8 +125,42 @@ export const GymSubscriptionsPage: React.FC = () => {
       header: t('Price'),
       sortValue: (subscription) => subscription.price,
       cell: (subscription) => (
-        <span className="font-semibold tabular-nums text-bone">
-          {formatMoney(subscription.price, subscription.currency)}
+        <div>
+          <span className="font-semibold tabular-nums text-bone">
+            {formatMoney(subscription.price, subscription.currency)}
+          </span>
+          {subscription.customDomainPrice !== null ? (
+            <p className="text-xs text-bone/45">
+              {t('+ {{amount}} custom domain', {
+                amount: formatMoney(
+                  subscription.customDomainPrice,
+                  subscription.currency
+                ),
+              })}
+            </p>
+          ) : null}
+          {!subscription.setupFeePaid && subscription.setupFee > 0 ? (
+            <p className="text-xs text-bone/45">
+              {t('+ {{amount}} setup fee (unpaid)', {
+                amount: formatMoney(
+                  subscription.setupFee,
+                  subscription.currency
+                ),
+              })}
+            </p>
+          ) : null}
+        </div>
+      ),
+    },
+    {
+      key: 'usage',
+      header: t('Usage'),
+      cell: (subscription) => (
+        <span className="text-xs text-bone/60">
+          {t('{{used}} / {{limit}} locations', {
+            used: subscription.locations,
+            limit: limitText(subscription.maxLocations),
+          })}
         </span>
       ),
     },
@@ -212,13 +257,32 @@ export const GymSubscriptionsPage: React.FC = () => {
         title={t('Gym')}
         accent={t('subscriptions')}
         actions={
-          <Button
-            icon="plus"
-            onClick={() => openForm(null)}
-            disabled={availableGyms.length === 0}
-          >
-            {t('Create subscription')}
-          </Button>
+          <>
+            <Button
+              variant="warning"
+              loading={suspendOverdue.isPending}
+              onClick={() =>
+                confirm({
+                  title: t('Close gyms with unpaid subscriptions?'),
+                  description: t(
+                    'Gyms that are still unpaid after the grace period are closed until they pay. Their data is kept. This also runs on its own in production.'
+                  ),
+                  confirmLabel: t('Close unpaid gyms'),
+                  tone: 'warning',
+                  onConfirm: () => suspendOverdue.mutate(),
+                })
+              }
+            >
+              {t('Close unpaid gyms')}
+            </Button>
+            <Button
+              icon="plus"
+              onClick={() => openForm(null)}
+              disabled={availableGyms.length === 0}
+            >
+              {t('Create subscription')}
+            </Button>
+          </>
         }
       />
 
@@ -240,6 +304,7 @@ export const GymSubscriptionsPage: React.FC = () => {
         isOpen={isFormOpen}
         subscription={editing}
         availableGyms={availableGyms}
+        plans={plans}
         isPending={saveMutation.isPending}
         serverError={saveMutation.error?.message ?? null}
         onSubmit={onSave}

@@ -2,6 +2,8 @@ import { apiClient } from '@/services/api';
 import type {
   GymSubscription,
   GymSubscriptionPayment,
+  MyGymBilling,
+  SuspendOverdueResult,
 } from '@gym/shared/types';
 import type {
   CreateGymSubscriptionValues,
@@ -11,6 +13,8 @@ import type {
 
 export const gymSubscriptionsService = {
   list: () => apiClient.get<GymSubscription[]>('/gym-subscriptions'),
+  // Gym admin: the gym's own plan, payments and address.
+  mine: () => apiClient.get<MyGymBilling>('/gym-subscriptions/mine'),
   payments: () => apiClient.get<GymSubscriptionPayment[]>('/billings'),
   create: (input: CreateGymSubscriptionValues) =>
     apiClient.post<GymSubscription>('/gym-subscriptions', input),
@@ -22,4 +26,6 @@ export const gymSubscriptionsService = {
     }),
   recordPayment: (id: string, input: SubscriptionPaymentValues) =>
     apiClient.post<GymSubscription>(`/gym-subscriptions/${id}/payments`, input),
+  suspendOverdue: () =>
+    apiClient.post<SuspendOverdueResult>('/gym-subscriptions/suspend-overdue'),
 };

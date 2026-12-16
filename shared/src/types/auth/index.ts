@@ -1,4 +1,5 @@
 import type { CountryCode, CurrencyCode } from '../gyms';
+import type { GymThemeId } from '../gym-themes';
 
 export type UserRole = 'super_admin' | 'gym_admin' | 'client';
 
@@ -12,6 +13,8 @@ export interface User {
   gymCountry: CountryCode | null;
   // Currency of the user's gym; the same for every user of it, whatever language they pick.
   gymCurrency: CurrencyCode | null;
+  // The colour combination of the user's gym; `default` unless the gym has its own domain and chose one.
+  gymTheme: GymThemeId;
 }
 
 export interface AuthState {

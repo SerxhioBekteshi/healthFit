@@ -1,7 +1,10 @@
 import { Prisma } from '@prisma/client';
 import { attendanceService } from '@/services/attendance';
 import { openVisitWhere } from '@/services/attendance/open';
-import { effectiveSubscriptionStatus } from '@/services/gym-subscriptions';
+import {
+  amountDue,
+  effectiveSubscriptionStatus,
+} from '@/services/gym-subscriptions';
 import { ledger } from '@/services/ledger';
 import { memberCardService } from '@/services/member-cards';
 import { membershipService } from '@/services/memberships';
@@ -304,7 +307,7 @@ export const dashboardService = {
       if (status === 'past_due') {
         overdueRows.push({
           gymId: subscription.gymId,
-          amount: subscription.price,
+          amount: amountDue(subscription),
         });
       }
     }

@@ -1,5 +1,6 @@
 import type { GymLocation as LocationRow, Prisma } from '@prisma/client';
 import { NotFoundError, ValidationError } from '@/errors';
+import { assertLocationCapacity } from '@/services/gym-subscriptions/limits';
 import type { TenantContext } from '@/tenant/context';
 import type { GymLocation } from '@gym/shared/types';
 import type { GymLocationFormValues } from '@gym/shared/validation/gym-locations';
@@ -32,6 +33,7 @@ export const gymLocationService = {
     ctx: TenantContext,
     input: GymLocationFormValues
   ): Promise<GymLocation> {
+    await assertLocationCapacity(ctx.db);
     const row = await ctx.db.gymLocation.create({
       data: { gymId: ctx.gymId, ...input },
     });
@@ -70,6 +72,9 @@ export const gymLocationService = {
       if (activeCount <= 1) {
         throw new ValidationError('At least one location must stay active.');
       }
+    }
+    if (isActive && !existing.isActive) {
+      await assertLocationCapacity(ctx.db);
     }
     const row = await ctx.db.gymLocation.update({
       where: { id },

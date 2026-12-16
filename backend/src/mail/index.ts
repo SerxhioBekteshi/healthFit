@@ -22,9 +22,30 @@ const smtp = (): Transporter => {
   return transport;
 };
 
+// Addresses that can never receive mail (reserved test domains, RFC 2606, plus MAIL_SKIP_DOMAINS):
+// sending would only bounce back "address not found" to the sender.
+export const isUndeliverable = (address: string): boolean => {
+  const domain = address.trim().toLowerCase().split('@').pop() ?? '';
+  const tld = domain.split('.').pop() ?? '';
+  return (
+    ['test', 'example', 'invalid', 'localhost'].includes(tld) ||
+    env.mail.skipDomains.some(
+      (skipped) => domain === skipped || domain.endsWith(`.${skipped}`)
+    )
+  );
+};
+
 // Sends through SMTP when SMTP_HOST is set. Without it development only logs the mail (tests stay
 // silent) and production fails loudly instead of pretending a message went out.
 export const sendMail = async (mail: Mail): Promise<void> => {
+  if (isUndeliverable(mail.to)) {
+    if (env.nodeEnv !== 'test') {
+      console.info(
+        `[mail] SKIPPED (test address) to ${mail.to}: ${mail.subject}`
+      );
+    }
+    return;
+  }
   if (env.mail.host) {
     await smtp().sendMail({ from: env.mail.from, ...mail });
     return;

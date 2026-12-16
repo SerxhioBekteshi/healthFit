@@ -10,4 +10,5 @@ export const NAV_LINKS = [
   { label: 'Experience', href: '#experience' },
   { label: 'Principles', href: '#principles' },
   { label: 'Platform', href: '#platform' },
+  { label: 'Pricing', href: '#pricing' },
 ];

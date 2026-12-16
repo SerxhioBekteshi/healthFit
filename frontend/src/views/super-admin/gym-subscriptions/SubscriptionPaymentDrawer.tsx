@@ -63,8 +63,16 @@ export const SubscriptionPaymentDrawer: React.FC<
           <p className="text-sm text-bone/70">
             {t('This settles one {{cycle}} period at {{price}}.', {
               cycle: subscriptionCycleLabels[subscription.cycle],
-              price: formatMoney(subscription.price, subscription.currency),
+              price: formatMoney(subscription.amountDue, subscription.currency),
             })}{' '}
+            {!subscription.setupFeePaid && subscription.setupFee > 0
+              ? `${t('It includes the one-time setup fee of {{fee}}.', {
+                  fee: formatMoney(
+                    subscription.setupFee,
+                    subscription.currency
+                  ),
+                })} `
+              : ''}
             {t('Paid through {{date}}.', {
               date: formatDay(subscription.currentPeriodEnd),
             })}

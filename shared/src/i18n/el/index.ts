@@ -1,5 +1,159 @@
 // Greek. Keys are the English texts used in the app; every key must be translated (npm run i18n:check).
 export const el: Record<string, string> = {
+  Button: 'Κουμπί',
+  'Choose a colour combination.': 'Επίλεξε έναν συνδυασμό χρωμάτων.',
+  'Choose the colours of your gym’s app for your team and your members, on the web and on the phone. Dark and light theme both stay, with your colours.':
+    'Επίλεξε τα χρώματα της εφαρμογής του γυμναστηρίου σου για την ομάδα και τα μέλη σου, στο web και στο κινητό. Το σκούρο και το ανοιχτό θέμα παραμένουν, με τα χρώματά σου.',
+  'Colour combinations': 'Συνδυασμοί χρωμάτων',
+  Colours: 'Χρώματα',
+  'Colours can be changed once your plan includes your own domain.':
+    'Τα χρώματα αλλάζουν όταν το πλάνο σου περιλαμβάνει δικό σου domain.',
+  'Colours saved.': 'Τα χρώματα αποθηκεύτηκαν.',
+  Crimson: 'Βυσσινί',
+  Default: 'Προεπιλογή',
+  Forest: 'Δάσος',
+  Gold: 'Χρυσό',
+  Link: 'Σύνδεσμος',
+  Monochrome: 'Μονόχρωμο',
+  Ocean: 'Ωκεανός',
+  Royal: 'Βασιλικό',
+  Sunset: 'Ηλιοβασίλεμα',
+  'Your own colours come with your own domain. Try the combinations below; to save one, ask the platform to add the custom domain add-on to your plan.':
+    'Τα δικά σου χρώματα έρχονται με το δικό σου domain. Δοκίμασε τους συνδυασμούς παρακάτω· για να αποθηκεύσεις έναν, ζήτα από την πλατφόρμα να προσθέσει το πρόσθετο δικού domain στο πλάνο σου.',
+  'First payment: {{amount}} (setup fee {{fee}} included). Locations: {{locations}}.':
+    'Πρώτη πληρωμή: {{amount}} (περιλαμβάνει το τέλος εγκατάστασης {{fee}}). Τοποθεσίες: {{locations}}.',
+  'Use letters or numbers in the gym name to get your own domain.':
+    'Χρησιμοποίησε γράμματα ή αριθμούς στο όνομα του γυμναστηρίου για να αποκτήσεις δικό σου domain.',
+  'Choose a plan to add your own domain.':
+    'Επίλεξε ένα πλάνο για να προσθέσεις δικό σου domain.',
+  'Next payment': 'Επόμενη πληρωμή',
+  'No plan has been set up for your gym yet.':
+    'Δεν έχει οριστεί ακόμη πλάνο για το γυμναστήριό σου.',
+  None: 'Κανένα',
+  'Not included': 'Δεν περιλαμβάνεται',
+  'Not paid yet': 'Δεν έχει πληρωθεί ακόμη',
+  'Not set yet': 'Δεν έχει οριστεί ακόμη',
+  'Nothing to pay': 'Τίποτα προς πληρωμή',
+  'One-time setup fee': 'Εφάπαξ τέλος εγκατάστασης',
+  'Own domain': 'Δικό σου domain',
+  'Own domain add-on ({{cycle}})': 'Πρόσθετο δικού σου domain ({{cycle}})',
+  Paid: 'Πληρωμένο',
+  'Plan and billing': 'Πλάνο και χρεώσεις',
+  'Plan price ({{cycle}})': 'Τιμή πλάνου ({{cycle}})',
+  'Platform address': 'Διεύθυνση στην πλατφόρμα',
+  'Recent payments': 'Πρόσφατες πληρωμές',
+  'That subdomain or domain is already in use.':
+    'Αυτό το subdomain ή domain χρησιμοποιείται ήδη.',
+  "This plan is in a different currency than your country's.":
+    'Αυτό το πλάνο είναι σε διαφορετικό νόμισμα από αυτό της χώρας σου.',
+  'Want your own domain, like yourgym.com? Ask the platform to add the custom domain add-on to your plan. Members can keep using your platform address.':
+    'Θέλεις δικό σου domain, όπως yourgym.com; Ζήτα από την πλατφόρμα να προσθέσει το πρόσθετο δικού domain στο πλάνο σου. Τα μέλη μπορούν να συνεχίσουν να χρησιμοποιούν τη διεύθυνσή σου στην πλατφόρμα.',
+  'What your gym pays the platform for hosting, and the address it is reached at.':
+    'Τι πληρώνει το γυμναστήριό σου στην πλατφόρμα για το hosting και η διεύθυνση στην οποία βρίσκεται.',
+  'Where your members find you': 'Πού σε βρίσκουν τα μέλη σου',
+  'Your plan includes your own domain. Tell the platform which domain you want and the DNS records will appear here.':
+    'Το πλάνο σου περιλαμβάνει δικό σου domain. Πες στην πλατφόρμα ποιο domain θέλεις και οι εγγραφές DNS θα εμφανιστούν εδώ.',
+  'includes setup fee': 'περιλαμβάνει το τέλος εγκατάστασης',
+  plans: 'πλάνα',
+  '{{used}} / {{limit}} locations': '{{used}} / {{limit}} τοποθεσίες',
+  '+ {{amount}} custom domain': '+ {{amount}} προσαρμοσμένο domain',
+  '+ {{amount}} setup fee (unpaid)':
+    '+ {{amount}} τέλος εγκατάστασης (απλήρωτο)',
+  '1. CNAME record: point the domain to':
+    '1. Εγγραφή CNAME: κατεύθυνε το domain στο',
+  '2. TXT record at {{name}}': '2. Εγγραφή TXT στο {{name}}',
+  'A gym still unpaid after the grace period is closed.':
+    'Ένα γυμναστήριο που δεν έχει πληρώσει μετά την περίοδο χάριτος κλείνει.',
+  'A plan only fits gyms that bill in this currency.':
+    'Ένα πλάνο ταιριάζει μόνο σε γυμναστήρια που χρεώνονται σε αυτό το νόμισμα.',
+  "Add the custom domain add-on to the gym's subscription first.":
+    'Πρόσθεσε πρώτα το πρόσθετο προσαρμοσμένου domain στη συνδρομή του γυμναστηρίου.',
+  'Add-on price per billing period': 'Τιμή του πρόσθετου ανά περίοδο χρέωσης',
+  'Changes apply to new subscriptions. Gyms already on this plan keep their terms.':
+    'Οι αλλαγές ισχύουν για νέες συνδρομές. Τα γυμναστήρια που είναι ήδη σε αυτό το πλάνο κρατούν τους όρους τους.',
+  'Charged on top when the gym uses its own domain.':
+    'Χρεώνεται επιπλέον όταν το γυμναστήριο χρησιμοποιεί δικό του domain.',
+  'Check DNS now': 'Έλεγχος DNS τώρα',
+  'Choose a plan.': 'Επίλεξε πλάνο.',
+  'Choose the currency.': 'Επίλεξε το νόμισμα.',
+  'Close gyms with unpaid subscriptions?':
+    'Να κλείσουν τα γυμναστήρια με απλήρωτη συνδρομή;',
+  'Close unpaid gyms': 'Κλείσιμο απλήρωτων γυμναστηρίων',
+  'Closed: unpaid': 'Κλειστό: απλήρωτο',
+  'Create Plan': 'Δημιουργία πλάνου',
+  'Create plan': 'Δημιουργία πλάνου',
+  'Create the tiers you want to sell to gyms.':
+    'Δημιούργησε τα επίπεδα που θέλεις να πουλάς στα γυμναστήρια.',
+  'Custom deal': 'Προσαρμοσμένη συμφωνία',
+  'Custom domain / month': 'Προσαρμοσμένο domain / μήνα',
+  'Custom domain add-on (per month)':
+    'Πρόσθετο προσαρμοσμένου domain (ανά μήνα)',
+  'Custom domain add-on (the gym uses its own domain)':
+    'Πρόσθετο προσαρμοσμένου domain (το γυμναστήριο χρησιμοποιεί δικό του domain)',
+  'DNS changes can take a few hours. The domain serves the gym once the TXT record is found.':
+    'Οι αλλαγές DNS μπορεί να πάρουν μερικές ώρες. Το domain εξυπηρετεί το γυμναστήριο μόλις βρεθεί η εγγραφή TXT.',
+  'DNS records for {{domain}}': 'Εγγραφές DNS για {{domain}}',
+  'Domain verified.': 'Το domain επαληθεύτηκε.',
+  'Edit Plan': 'Επεξεργασία πλάνου',
+  'First payment due': 'Λήξη πρώτης πληρωμής',
+  'Gyms that are still unpaid after the grace period are closed until they pay. Their data is kept. This also runs on its own in production.':
+    'Τα γυμναστήρια που παραμένουν απλήρωτα μετά την περίοδο χάριτος κλείνουν μέχρι να πληρώσουν. Τα δεδομένα τους διατηρούνται. Αυτό εκτελείται και αυτόματα στην παραγωγή.',
+  'It includes the one-time setup fee of {{fee}}.':
+    'Περιλαμβάνει το εφάπαξ τέλος εγκατάστασης {{fee}}.',
+  'Leave empty for no limit.': 'Άφησέ το κενό για κανένα όριο.',
+  'Leave empty to set it later.': 'Άφησέ το κενό για να το ορίσεις αργότερα.',
+  Limits: 'Όρια',
+  'Location limit': 'Όριο τοποθεσιών',
+  'Monthly price': 'Μηνιαία τιμή',
+  'Next payment: {{amount}}': 'Επόμενη πληρωμή: {{amount}}',
+  'No custom domain': 'Χωρίς προσαρμοσμένο domain',
+  'No plan yet': 'Κανένα πλάνο ακόμη',
+  'No plans yet': 'Δεν υπάρχουν πλάνα ακόμη',
+  'One time, charged with the first payment.':
+    'Εφάπαξ, χρεώνεται με την πρώτη πληρωμή.',
+  'Pick a plan to fill in its prices and limits, or set a custom deal.':
+    'Επίλεξε πλάνο για να συμπληρωθούν οι τιμές και τα όριά του, ή όρισε προσαρμοσμένη συμφωνία.',
+  'Pick a plan to start the subscription now, with its setup fee and limits. Or leave it and subscribe the gym later.':
+    'Επίλεξε πλάνο για να ξεκινήσει η συνδρομή τώρα, με το τέλος εγκατάστασης και τα όριά του. Ή άφησέ το και κάνε συνδρομητή το γυμναστήριο αργότερα.',
+  'Plan not found.': 'Το πλάνο δεν βρέθηκε.',
+  'Plan status updated.': 'Η κατάσταση του πλάνου ενημερώθηκε.',
+  Plans: 'Πλάνα',
+  'Platform plan': 'Πλάνο πλατφόρμας',
+  'Powered by HealthFIT': 'Με την υποστήριξη του HealthFIT',
+  'Save, then publish the DNS records shown below.':
+    'Αποθήκευσε και μετά δημοσίευσε τις εγγραφές DNS που εμφανίζονται παρακάτω.',
+  'Search by plan name': 'Αναζήτηση με όνομα πλάνου',
+  'Setup fee': 'Τέλος εγκατάστασης',
+  'Sign in to see your membership, check-ins and balance.':
+    'Συνδέσου για να δεις τη συνδρομή, τις εισόδους και το υπόλοιπό σου.',
+  'The first payment is due on this date. A gym still unpaid after the grace period is closed.':
+    'Η πρώτη πληρωμή λήγει αυτή την ημερομηνία. Ένα γυμναστήριο που παραμένει απλήρωτο μετά την περίοδο χάριτος κλείνει.',
+  'The limit is too high.': 'Το όριο είναι πολύ υψηλό.',
+  'The limit must be at least 1.': 'Το όριο πρέπει να είναι τουλάχιστον 1.',
+  'The setup fee was already paid.': 'Το τέλος εγκατάστασης έχει ήδη πληρωθεί.',
+  'The tiers you sell to gyms. Price them above your hosting, support and payment costs.':
+    'Τα επίπεδα που πουλάς στα γυμναστήρια. Τιμολόγησέ τα πάνω από το κόστος hosting, υποστήριξης και πληρωμών.',
+  'This gym has no custom domain.':
+    'Αυτό το γυμναστήριο δεν έχει προσαρμοσμένο domain.',
+  'This gym has reached the location limit of its plan.':
+    'Αυτό το γυμναστήριο έφτασε το όριο τοποθεσιών του πλάνου του.',
+  "This plan is in a different currency than the gym's.":
+    'Αυτό το πλάνο είναι σε διαφορετικό νόμισμα από αυτό του γυμναστηρίου.',
+  'This subdomain is reserved.': 'Αυτό το subdomain είναι δεσμευμένο.',
+  'Unpaid gyms were closed.': 'Τα απλήρωτα γυμναστήρια έκλεισαν.',
+  'Update plan': 'Ενημέρωση πλάνου',
+  Usage: 'Χρήση',
+  'Use 3 to 63 characters, starting and ending with a letter or number.':
+    'Χρησιμοποίησε 3 έως 63 χαρακτήρες, ξεκινώντας και τελειώνοντας με γράμμα ή αριθμό.',
+  'Use the subdomain field for addresses on the platform domain.':
+    'Χρησιμοποίησε το πεδίο subdomain για διευθύνσεις στο domain της πλατφόρμας.',
+  Verified: 'Επαληθευμένο',
+  'Waiting for DNS': 'Αναμονή για DNS',
+  'We could not find the DNS record yet. Changes can take a few hours to appear; try again later.':
+    'Δεν βρέθηκε ακόμη η εγγραφή DNS. Οι αλλαγές μπορεί να πάρουν μερικές ώρες· δοκίμασε ξανά αργότερα.',
+  'Welcome to {{gym}}': 'Καλώς ήρθες στο {{gym}}',
+  'Yearly price': 'Ετήσια τιμή',
+  'incl. {{amount}} setup fee': 'συμπ. {{amount}} τέλος εγκατάστασης',
   '& revenue': '& έσοδα',
   '& lockers': '& ντουλάπια',
   '(tap to fill it in).': '(πατήστε για συμπλήρωση).',
@@ -1603,8 +1757,7 @@ export const el: Record<string, string> = {
   'Create a new join link?': 'Να δημιουργηθεί νέος σύνδεσμος εγγραφής;',
   'Create account': 'Δημιουργία λογαριασμού',
   'Create an account': 'Δημιούργησε λογαριασμό',
-  'Create an account without a gym':
-    'Δημιούργησε λογαριασμό χωρίς γυμναστήριο',
+  'Create an account without a gym': 'Δημιούργησε λογαριασμό χωρίς γυμναστήριο',
   'Create new link': 'Δημιουργία νέου συνδέσμου',
   'Create your account': 'Δημιούργησε τον λογαριασμό σου',
   'Creating account': 'Δημιουργείται ο λογαριασμός',
@@ -1633,8 +1786,7 @@ export const el: Record<string, string> = {
   'Start here': 'Ξεκίνα εδώ',
   Surname: 'Επώνυμο',
   'Surname is required.': 'Το επώνυμο είναι υποχρεωτικό.',
-  'The code is wrong or has expired.':
-    'Ο κωδικός είναι λάθος ή έχει λήξει.',
+  'The code is wrong or has expired.': 'Ο κωδικός είναι λάθος ή έχει λήξει.',
   'The current link and QR code stop working. Print or share the new one instead.':
     'Ο τρέχων σύνδεσμος και ο κωδικός QR θα σταματήσουν να λειτουργούν. Εκτύπωσε ή μοιράσου τον νέο.',
   'This join link is invalid or no longer active.':

@@ -271,6 +271,14 @@ export const router = createBrowserRouter([
             ),
           },
           {
+            path: '/super-admin/platform-plans',
+            ...page(
+              () =>
+                import('@/views/super-admin/platform-plans/PlatformPlansPage'),
+              'PlatformPlansPage'
+            ),
+          },
+          {
             path: '/super-admin/gym-subscriptions',
             ...page(
               () =>

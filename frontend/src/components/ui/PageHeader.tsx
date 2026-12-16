@@ -16,7 +16,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   description,
   actions,
 }) => (
-  <header className="mb-6 flex flex-col gap-4 sm:mb-7 md:flex-row md:items-end md:justify-between">
+  <header className="mb-4 flex flex-col gap-3 sm:mb-5 md:flex-row md:items-end md:justify-between">
     <div className="min-w-0">
       {eyebrow ? (
         <p className="mb-2 text-sm font-medium text-signal">{eyebrow}</p>

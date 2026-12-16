@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { t } from '@/i18n';
+import { useGymBranding } from '@/hooks/gyms';
 import { fetchSession } from '@/hooks/session';
 import { authClient } from '@/services/auth';
 import { loginSchema, type LoginFormValues } from '@gym/shared/validation/auth';
@@ -19,6 +20,7 @@ import { roleHomePath } from '@/utils/constants/navigation';
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { data: branding } = useGymBranding();
   const {
     register,
     handleSubmit,
@@ -68,19 +70,41 @@ export const LoginPage: React.FC = () => {
           <BrandName className="text-base" />
         </Link>
         <div>
-          <h2 className="text-4xl font-semibold leading-tight tracking-tight">
-            {t('Run the gym.')}
-            <br />
-            <span className="text-bone/45">{t('Not the paperwork.')}</span>
-          </h2>
-          <p className="mt-5 max-w-md text-base text-bone/60">
-            {t(
-              'Members, memberships, check-ins and billing — one calm platform for every gym you run.'
-            )}
-          </p>
+          {branding ? (
+            <>
+              {branding.logoUrl ? (
+                <img
+                  src={branding.logoUrl}
+                  alt=""
+                  className="mb-6 h-14 w-auto max-w-[12rem] object-contain"
+                />
+              ) : null}
+              <h2 className="text-4xl font-semibold leading-tight tracking-tight">
+                {t('Welcome to {{gym}}', { gym: branding.name })}
+              </h2>
+              <p className="mt-5 max-w-md text-base text-bone/60">
+                {t('Sign in to see your membership, check-ins and balance.')}
+              </p>
+            </>
+          ) : (
+            <>
+              <h2 className="text-4xl font-semibold leading-tight tracking-tight">
+                {t('Run the gym.')}
+                <br />
+                <span className="text-bone/45">{t('Not the paperwork.')}</span>
+              </h2>
+              <p className="mt-5 max-w-md text-base text-bone/60">
+                {t(
+                  'Members, memberships, check-ins and billing — one calm platform for every gym you run.'
+                )}
+              </p>
+            </>
+          )}
         </div>
         <p className="text-sm text-bone/40">
-          {t('Multi-tenant · Role-based · Secure')}
+          {branding
+            ? t('Powered by HealthFIT')
+            : t('Multi-tenant · Role-based · Secure')}
         </p>
       </section>
 

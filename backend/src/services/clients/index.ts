@@ -63,13 +63,17 @@ export const clientService = {
     id: string,
     isActive: boolean
   ): Promise<Client> {
-    const result = await ctx.db.client.updateMany({
+    const existing = await ctx.db.client.findFirst({
+      where: { id },
+      select: { isActive: true },
+    });
+    if (!existing) {
+      throw new NotFoundError('Client not found.');
+    }
+    await ctx.db.client.updateMany({
       where: { id },
       data: { isActive },
     });
-    if (result.count === 0) {
-      throw new NotFoundError('Client not found.');
-    }
     return clientService.get(ctx, id);
   },
 };

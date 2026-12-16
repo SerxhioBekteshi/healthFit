@@ -7,7 +7,14 @@ import {
   typography,
   type Colors,
 } from './tokens';
+import { useGymThemeId } from './gym-palette';
 import { useThemePreference } from './preference';
+import type { GymThemeId } from '@gym/shared/types';
+import {
+  GYM_PALETTES,
+  onAccentFor,
+  tintedSurface,
+} from '@gym/shared/validation/gym-themes';
 
 export interface Theme {
   colors: Colors;
@@ -17,19 +24,41 @@ export interface Theme {
   isDark: boolean;
 }
 
-const lightTheme: Theme = {
-  colors: lightColors,
-  spacing,
-  radius,
-  typography,
-  isDark: false,
+// The base colours with the gym's palette on top: page, cards and accent change, text and status
+// colours stay.
+const paletteColors = (
+  base: Colors,
+  themeId: GymThemeId,
+  isDark: boolean
+): Colors => {
+  if (themeId === 'default') return base;
+  const mode = GYM_PALETTES[themeId][isDark ? 'dark' : 'light'];
+  return {
+    ...base,
+    background: mode.background,
+    surface: mode.surface,
+    surfaceMuted: mode.panel,
+    accent: mode.accent,
+    onAccent: onAccentFor(mode.accent),
+    accentSoft: tintedSurface(mode.accent, mode.surface),
+  };
 };
 
-const darkTheme: Theme = { ...lightTheme, colors: darkColors, isDark: true };
-
-// Follows the member's choice (light, dark or the phone's own setting).
-export const useTheme = (): Theme =>
-  useThemePreference().isDark ? darkTheme : lightTheme;
+// Follows the member's choice (light, dark or the phone's own setting) and the gym's colours.
+export const useTheme = (): Theme => {
+  const { isDark } = useThemePreference();
+  const themeId = useGymThemeId();
+  return useMemo(
+    () => ({
+      colors: paletteColors(isDark ? darkColors : lightColors, themeId, isDark),
+      spacing,
+      radius,
+      typography,
+      isDark,
+    }),
+    [isDark, themeId]
+  );
+};
 
 // Styles that depend on the theme. Pass a module-level factory so it is only rebuilt when the theme changes:
 //   const createStyles = (theme: Theme) => StyleSheet.create({ ... });

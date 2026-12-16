@@ -3,10 +3,22 @@ import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { bearer } from 'better-auth/plugins';
 import { env } from '@/config/env';
 import { prisma } from '@/db/client';
+import { isTrustedWebOrigin } from '@/tenant/origins';
 
 export const auth = betterAuth({
   baseURL: env.authUrl,
-  trustedOrigins: env.corsOrigins,
+  // The listed origins plus the gym address the request itself comes from (subdomain or own domain).
+  trustedOrigins: async (request) => {
+    const origin = request?.headers.get('origin');
+    if (!origin) return env.corsOrigins;
+    // Expo Go sends `exp://<computer-ip>:8081` as Origin; only in development.
+    if (env.nodeEnv !== 'production' && origin.startsWith('exp://')) {
+      return [...env.corsOrigins, origin];
+    }
+    return (await isTrustedWebOrigin(origin))
+      ? [...env.corsOrigins, origin]
+      : env.corsOrigins;
+  },
   database: prismaAdapter(prisma, { provider: 'postgresql' }),
   emailAndPassword: {
     enabled: true,

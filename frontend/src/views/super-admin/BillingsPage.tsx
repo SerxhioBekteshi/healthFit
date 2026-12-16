@@ -54,9 +54,18 @@ export const BillingsPage: React.FC = () => {
       header: t('Amount'),
       align: 'right',
       cell: (payment) => (
-        <span className="font-semibold tabular-nums text-bone">
-          {formatMoney(payment.amount, payment.currency)}
-        </span>
+        <div>
+          <span className="font-semibold tabular-nums text-bone">
+            {formatMoney(payment.amount, payment.currency)}
+          </span>
+          {payment.setupFeeAmount > 0 ? (
+            <p className="text-xs text-bone/45">
+              {t('incl. {{amount}} setup fee', {
+                amount: formatMoney(payment.setupFeeAmount, payment.currency),
+              })}
+            </p>
+          ) : null}
+        </div>
       ),
     },
   ];

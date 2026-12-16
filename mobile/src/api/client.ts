@@ -93,9 +93,13 @@ export const request = async <T>({
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-  } catch {
+  } catch (cause) {
+    // In development, say which address failed and why (timeout, refused, ...).
+    const detail = __DEV__
+      ? ` (${method} ${buildUrl(path, query)}: ${cause instanceof Error ? cause.message : String(cause)})`
+      : '';
     throw new ApiError(
-      t('Cannot reach the gym server. Check your connection and try again.'),
+      `${t('Cannot reach the gym server. Check your connection and try again.')}${detail}`,
       NETWORK_ERROR_STATUS
     );
   } finally {

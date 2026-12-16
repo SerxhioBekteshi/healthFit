@@ -1,14 +1,27 @@
 import type { BadgeTone } from '@/components/ui/Badge';
 import { msg, t, translated } from '@/i18n';
 import type {
+  CustomDomainStatus,
   Gender,
   GymSubscriptionCycle,
   GymSubscriptionStatus,
+  GymThemeId,
   MembershipPlanType,
   MembershipStatus,
   PaymentMethod,
   PriceOfferStatus,
 } from '@gym/shared/types';
+
+export const gymThemeLabels = translated<GymThemeId>({
+  default: msg('Default'),
+  ocean: msg('Ocean'),
+  sunset: msg('Sunset'),
+  forest: msg('Forest'),
+  royal: msg('Royal'),
+  crimson: msg('Crimson'),
+  gold: msg('Gold'),
+  mono: msg('Monochrome'),
+});
 
 export const paymentMethodLabels = translated<PaymentMethod>({
   cash: msg('Cash'),
@@ -119,6 +132,18 @@ export const subscriptionCycleLabels = translated<GymSubscriptionCycle>({
   monthly: msg('Monthly'),
   yearly: msg('Yearly'),
 });
+
+export const customDomainStatusLabels = translated<CustomDomainStatus>({
+  none: msg('No custom domain'),
+  pending: msg('Waiting for DNS'),
+  verified: msg('Verified'),
+});
+
+export const customDomainStatusTone: Record<CustomDomainStatus, BadgeTone> = {
+  none: 'neutral',
+  pending: 'warning',
+  verified: 'success',
+};
 
 export const priceOfferStatusLabels = translated<PriceOfferStatus>({
   active: msg('Active'),

@@ -5,6 +5,8 @@ import { useAccessSettings } from '@/hooks/access-settings';
 import { useGenderSettings } from '@/hooks/gender-settings';
 import { usePaymentSettings } from '@/hooks/payment-settings';
 import { t } from '@/i18n';
+import { PlanBillingCard } from '@/views/gym/settings/PlanBillingCard';
+import { AppearanceCard } from '@/views/gym/settings/AppearanceCard';
 import type {
   AccessSettings,
   GenderSettings,
@@ -191,6 +193,8 @@ export const SettingsPage: React.FC = () => (
       <PaymentCard />
       <AccessCard />
       <GenderCard />
+      <PlanBillingCard />
+      <AppearanceCard />
     </div>
   </>
 );

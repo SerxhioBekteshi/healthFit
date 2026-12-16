@@ -88,6 +88,7 @@ const clearAll = async (): Promise<void> => {
   await prisma.client.deleteMany();
   await prisma.gymSubscriptionPayment.deleteMany();
   await prisma.gymSubscription.deleteMany();
+  await prisma.platformPlan.deleteMany();
   await prisma.session.deleteMany();
   await prisma.account.deleteMany();
   await prisma.verification.deleteMany();
@@ -811,13 +812,18 @@ const seedAlpha = async () => {
     ],
   });
 
-  // Paid up: three monthly payments, next one due in about 20 days.
+  // Paid up: three monthly payments, next one due in about 20 days. Setup fee and the custom domain
+  // add-on were part of the plan from the start.
   const subscription = await prisma.gymSubscription.create({
     data: {
       gymId: gym.id,
       planName: 'Pro Monthly',
       cycle: 'monthly',
       price: '99.00',
+      setupFee: '150.00',
+      setupFeePaidAt: instant(-65),
+      maxLocations: 3,
+      customDomainPrice: '10.00',
       status: 'active',
       startDate: dateOnly(-70),
       currentPeriodEnd: dateOnly(20),
@@ -829,7 +835,8 @@ const seedAlpha = async () => {
       data: {
         subscriptionId: subscription.id,
         gymId: gym.id,
-        amount: '99.00',
+        amount: offset === -65 ? '259.00' : '109.00',
+        setupFeeAmount: offset === -65 ? '150.00' : '0.00',
         paymentMethod: 'card',
         providerReference: reference('CARD'),
         paidAt: instant(offset),
@@ -1068,8 +1075,53 @@ const seedSignupRequests = async (): Promise<void> => {
   });
 };
 
+// The tiers the platform sells (Super admin > Plans): each is priced in one currency.
+const seedPlatformPlans = async (): Promise<void> => {
+  await prisma.platformPlan.createMany({
+    data: [
+      {
+        name: 'Starter',
+        currency: 'ALL',
+        monthlyPrice: '5000.00',
+        yearlyPrice: '50000.00',
+        setupFee: '10000.00',
+        customDomainMonthlyPrice: '1000.00',
+        maxLocations: 1,
+      },
+      {
+        name: 'Pro',
+        currency: 'ALL',
+        monthlyPrice: '12000.00',
+        yearlyPrice: '120000.00',
+        setupFee: '15000.00',
+        customDomainMonthlyPrice: '1000.00',
+        maxLocations: 5,
+      },
+      {
+        name: 'Starter',
+        currency: 'EUR',
+        monthlyPrice: '49.00',
+        yearlyPrice: '490.00',
+        setupFee: '99.00',
+        customDomainMonthlyPrice: '9.00',
+        maxLocations: 1,
+      },
+      {
+        name: 'Pro',
+        currency: 'EUR',
+        monthlyPrice: '99.00',
+        yearlyPrice: '990.00',
+        setupFee: '149.00',
+        customDomainMonthlyPrice: '9.00',
+        maxLocations: 5,
+      },
+    ],
+  });
+};
+
 const main = async (): Promise<void> => {
   await clearAll();
+  await seedPlatformPlans();
 
   await createUser(
     'Platform Owner',

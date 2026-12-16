@@ -8,6 +8,8 @@ import { UserMenu } from './UserMenu';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { BrandName } from '@/components/ui/BrandName';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
+import { GymThemeStyle } from '@/components/common/GymTheme';
+import { useSession } from '@/hooks/session';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { Icon } from '@/components/ui/Icon';
 import { t } from '@/i18n';
@@ -43,6 +45,7 @@ export const BaseLayout: React.FC<BaseLayoutProps> = ({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const { collapsed, toggleCollapsed } = useSidebarCollapsed();
+  const { user } = useSession();
   const items = navigation ?? navigationByRole[role];
 
   useEffect(() => {
@@ -129,6 +132,7 @@ export const BaseLayout: React.FC<BaseLayoutProps> = ({
 
   return (
     <div className="app-shell relative min-h-screen bg-ink text-bone">
+      <GymThemeStyle themeId={user?.gymTheme ?? 'default'} />
       <div
         aria-hidden
         className="pointer-events-none fixed inset-x-0 top-0 h-[420px] bg-[radial-gradient(60%_100%_at_70%_0%,var(--glow),transparent)]"
@@ -180,7 +184,7 @@ export const BaseLayout: React.FC<BaseLayoutProps> = ({
           collapsed ? 'lg:pl-[4.5rem]' : 'lg:pl-[17rem]'
         }`}
       >
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-white/[0.07] bg-ink/80 px-3 backdrop-blur-xl sm:px-5 lg:px-6">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-white/[0.07] bg-ink/80 px-3 backdrop-blur-xl sm:px-4">
           <div className="flex min-w-0 items-center gap-3">
             <Link
               to="/"
@@ -218,7 +222,7 @@ export const BaseLayout: React.FC<BaseLayoutProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.15 }}
-            className="mx-auto max-w-[1360px] px-3 pb-6 pt-5 sm:px-5 lg:px-6 lg:pt-6"
+            className="px-3 pb-3 pt-3 sm:px-4 lg:pt-4"
           >
             {children}
           </motion.div>

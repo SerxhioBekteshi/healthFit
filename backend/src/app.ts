@@ -7,6 +7,7 @@ import { env } from '@/config/env';
 import { errorHandler, notFoundHandler } from '@/http/errorHandler';
 import { loginRateLimit } from '@/http/rateLimit';
 import { v1Router } from '@/routes/v1';
+import { isTrustedWebOrigin } from '@/tenant/origins';
 
 export const createApp = () => {
   const app = express();
@@ -15,7 +16,16 @@ export const createApp = () => {
   app.use(helmet());
   app.use(
     cors({
-      origin: env.corsOrigins,
+      origin: (origin, callback) => {
+        if (!origin) {
+          callback(null, false);
+          return;
+        }
+        isTrustedWebOrigin(origin).then(
+          (trusted) => callback(null, trusted),
+          (error: unknown) => callback(error as Error)
+        );
+      },
       credentials: true,
       exposedHeaders: ['set-auth-token'],
     })

@@ -78,9 +78,13 @@ afterAll(async () => {
 
 const subscriptionInput = (gymId: string, startDate = isoDay(0)) => ({
   gymId,
+  planId: null,
   planName: 'Pro',
   cycle: 'monthly' as const,
   price: 99,
+  setupFee: 0,
+  maxLocations: null,
+  customDomainPrice: null,
   startDate,
 });
 

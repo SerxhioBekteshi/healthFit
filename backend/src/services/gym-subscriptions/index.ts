@@ -1,73 +1,37 @@
 import type {
   Gym as GymRow,
   GymSubscription as SubscriptionRow,
-  GymSubscriptionPayment as PaymentRow,
+  Prisma,
 } from '@prisma/client';
+import { env } from '@/config/env';
 import { ConflictError, NotFoundError, ValidationError } from '@/errors';
 import { chargePayment } from '@/payments';
-import type { PlatformContext } from '@/tenant/context';
-import {
-  addMonths,
-  formatDateOnly,
-  parseDateOnly,
-  todayUtc,
-} from '@/utils/dates';
+import { addressOf } from '@/services/gyms/domains';
+import type { PlatformContext, TenantContext } from '@/tenant/context';
+import { addDays, addMonths, parseDateOnly, todayUtc } from '@/utils/dates';
 import type {
   GymSubscription,
   GymSubscriptionCycle,
   GymSubscriptionPayment,
-  GymSubscriptionStatus,
+  MyGymBilling,
+  SuspendOverdueResult,
 } from '@gym/shared/types';
 import type {
   CreateGymSubscriptionValues,
   SubscriptionPaymentValues,
+  SubscriptionTerms,
   UpdateGymSubscriptionValues,
 } from '@gym/shared/validation/gym-subscriptions';
+import {
+  amountDue,
+  toDto,
+  toPaymentDto,
+  type SubscriptionUsage,
+} from './terms';
 
-type SubscriptionWithGym = SubscriptionRow & { gym: GymRow };
-type PaymentWithRefs = PaymentRow & {
-  gym: GymRow;
-  subscription: SubscriptionRow;
-};
+export { amountDue, effectiveSubscriptionStatus } from './terms';
 
 const includeGym = { gym: true };
-
-// Active subscriptions that passed their due date show as past due; trials stay trials.
-export const effectiveSubscriptionStatus = (
-  row: SubscriptionRow
-): GymSubscriptionStatus =>
-  row.status === 'active' && row.nextPaymentDue < todayUtc()
-    ? 'past_due'
-    : row.status;
-
-const toDto = (row: SubscriptionWithGym): GymSubscription => ({
-  id: row.id,
-  gymId: row.gymId,
-  gymName: row.gym.name,
-  planName: row.planName,
-  cycle: row.cycle,
-  price: row.price.toNumber(),
-  currency: row.gym.currency,
-  status: effectiveSubscriptionStatus(row),
-  startDate: formatDateOnly(row.startDate),
-  currentPeriodEnd: formatDateOnly(row.currentPeriodEnd),
-  nextPaymentDue: formatDateOnly(row.nextPaymentDue),
-  createdAt: row.createdAt.toISOString(),
-  updatedAt: row.updatedAt.toISOString(),
-});
-
-const toPaymentDto = (row: PaymentWithRefs): GymSubscriptionPayment => ({
-  id: row.id,
-  subscriptionId: row.subscriptionId,
-  gymId: row.gymId,
-  gymName: row.gym.name,
-  planName: row.subscription.planName,
-  amount: row.amount.toNumber(),
-  currency: row.gym.currency,
-  paymentMethod: row.paymentMethod as GymSubscriptionPayment['paymentMethod'],
-  paidAt: row.paidAt.toISOString(),
-  providerReference: row.providerReference,
-});
 
 const advance = (date: Date, cycle: GymSubscriptionCycle): Date =>
   addMonths(date, cycle === 'monthly' ? 1 : 12);
@@ -83,13 +47,96 @@ const requireSubscription = async (ctx: PlatformContext, id: string) => {
   return row;
 };
 
+// A tier is priced in one currency, so it only fits gyms of that currency.
+const assertPlanFits = async (
+  db: Prisma.TransactionClient,
+  planId: string | null,
+  gym: GymRow
+): Promise<void> => {
+  if (!planId) {
+    return;
+  }
+  const plan = await db.platformPlan.findUnique({ where: { id: planId } });
+  if (!plan) {
+    throw new NotFoundError('Plan not found.');
+  }
+  if (plan.currency !== gym.currency) {
+    throw new ValidationError(
+      "This plan is in a different currency than the gym's."
+    );
+  }
+};
+
+const usageOf = async (
+  db: PlatformContext['db'],
+  gymIds: string[]
+): Promise<Map<string, SubscriptionUsage>> => {
+  const where = { gymId: { in: gymIds }, isActive: true };
+  const locations = await db.gymLocation.groupBy({
+    by: ['gymId'],
+    where,
+    _count: { _all: true },
+  });
+  const usage = new Map<string, SubscriptionUsage>(
+    gymIds.map((id) => [id, { locations: 0 }])
+  );
+  for (const row of locations) {
+    const entry = usage.get(row.gymId);
+    if (entry) entry.locations = row._count._all;
+  }
+  return usage;
+};
+
+const withUsage = async (
+  ctx: PlatformContext,
+  row: SubscriptionRow & { gym: GymRow }
+): Promise<GymSubscription> =>
+  toDto(row, (await usageOf(ctx.db, [row.gymId])).get(row.gymId));
+
+const termsData = (terms: SubscriptionTerms) => ({
+  planId: terms.planId,
+  planName: terms.planName,
+  cycle: terms.cycle,
+  price: terms.price.toFixed(2),
+  setupFee: terms.setupFee.toFixed(2),
+  maxLocations: terms.maxLocations,
+  customDomainPrice: terms.customDomainPrice?.toFixed(2) ?? null,
+});
+
 export const gymSubscriptionService = {
   async list(ctx: PlatformContext): Promise<GymSubscription[]> {
     const rows = await ctx.db.gymSubscription.findMany({
       include: includeGym,
       orderBy: { createdAt: 'desc' },
     });
-    return rows.map(toDto);
+    const usage = await usageOf(
+      ctx.db,
+      rows.map((row) => row.gymId)
+    );
+    return rows.map((row) => toDto(row, usage.get(row.gymId)));
+  },
+
+  // Nothing is paid yet: the paid-through date starts at the start date. Runs inside the caller's
+  // transaction when the gym is created together with its subscription (signup approval).
+  async createFor(
+    db: Prisma.TransactionClient,
+    gym: GymRow,
+    terms: SubscriptionTerms,
+    startDate: string
+  ): Promise<SubscriptionRow & { gym: GymRow }> {
+    await assertPlanFits(db, terms.planId, gym);
+    const start = parseDateOnly(startDate);
+    return db.gymSubscription.create({
+      data: {
+        gymId: gym.id,
+        ...termsData(terms),
+        status: 'trialing',
+        startDate: start,
+        currentPeriodEnd: start,
+        nextPaymentDue: start,
+      },
+      include: includeGym,
+    });
   },
 
   async create(
@@ -106,23 +153,13 @@ export const gymSubscriptionService = {
     if (existing) {
       throw new ConflictError('This gym already has a subscription.');
     }
-
-    // Nothing is paid yet: the paid-through date starts at the start date.
-    const start = parseDateOnly(input.startDate);
-    const row = await ctx.db.gymSubscription.create({
-      data: {
-        gymId: input.gymId,
-        planName: input.planName,
-        cycle: input.cycle,
-        price: input.price.toFixed(2),
-        status: 'trialing',
-        startDate: start,
-        currentPeriodEnd: start,
-        nextPaymentDue: start,
-      },
-      include: includeGym,
-    });
-    return toDto(row);
+    const row = await gymSubscriptionService.createFor(
+      ctx.db,
+      gym,
+      input,
+      input.startDate
+    );
+    return withUsage(ctx, row);
   },
 
   async update(
@@ -130,17 +167,32 @@ export const gymSubscriptionService = {
     id: string,
     input: UpdateGymSubscriptionValues
   ): Promise<GymSubscription> {
-    await requireSubscription(ctx, id);
-    const row = await ctx.db.gymSubscription.update({
-      where: { id },
-      data: {
-        planName: input.planName,
-        cycle: input.cycle,
-        price: input.price.toFixed(2),
-      },
-      include: includeGym,
+    const current = await requireSubscription(ctx, id);
+    await assertPlanFits(ctx.db, input.planId, current.gym);
+    const row = await ctx.db.$transaction(async (tx) => {
+      // Dropping the add-on ends the custom domain with it.
+      if (input.customDomainPrice === null && current.gym.customDomain) {
+        await tx.gym.update({
+          where: { id: current.gymId },
+          data: {
+            customDomain: null,
+            customDomainStatus: 'none',
+            customDomainToken: null,
+            customDomainVerifiedAt: null,
+          },
+        });
+      }
+      return tx.gymSubscription.update({
+        where: { id },
+        data: {
+          ...termsData(input),
+          // The fee that was already paid stays as it was.
+          ...(current.setupFeePaidAt ? { setupFee: current.setupFee } : {}),
+        },
+        include: includeGym,
+      });
     });
-    return toDto(row);
+    return withUsage(ctx, row);
   },
 
   async setStatus(
@@ -154,10 +206,10 @@ export const gymSubscriptionService = {
       data: { status },
       include: includeGym,
     });
-    return toDto(row);
+    return withUsage(ctx, row);
   },
 
-  // Settles exactly one billing period at the current plan price.
+  // Settles exactly one billing period (plus the setup fee on the first payment) at the agreed prices.
   async recordPayment(
     ctx: PlatformContext,
     id: string,
@@ -167,6 +219,10 @@ export const gymSubscriptionService = {
     if (subscription.status === 'cancelled') {
       throw new ValidationError('This subscription is cancelled.');
     }
+    const due = amountDue(subscription);
+    const setupFeeAmount = subscription.setupFeePaidAt
+      ? 0
+      : subscription.setupFee;
 
     let providerReference = '';
     // A bank transfer is recorded by the platform owner once the money has arrived.
@@ -174,7 +230,7 @@ export const gymSubscriptionService = {
       providerReference = `BANK-${Date.now().toString(36).toUpperCase()}`;
     } else {
       const result = await chargePayment(input.paymentMethod, {
-        amount: subscription.price.toNumber(),
+        amount: due.toNumber(),
         currency: subscription.gym.currency,
         clientId: subscription.gymId,
         description: `Gym subscription: ${subscription.planName}`,
@@ -198,6 +254,7 @@ export const gymSubscriptionService = {
           status: 'active',
           currentPeriodEnd: paidThrough,
           nextPaymentDue: paidThrough,
+          setupFeePaidAt: subscription.setupFeePaidAt ?? new Date(),
         },
       });
       if (claimed.count === 0) {
@@ -209,14 +266,49 @@ export const gymSubscriptionService = {
         data: {
           subscriptionId: id,
           gymId: subscription.gymId,
-          amount: subscription.price,
+          amount: due,
+          setupFeeAmount,
           paymentMethod: input.paymentMethod,
           providerReference,
         },
       });
+      // Paying up reopens a gym that was closed for non-payment, unless it is still past the grace period.
+      if (paidThrough >= addDays(todayUtc(), -env.subscriptionGraceDays)) {
+        await tx.gym.updateMany({
+          where: { id: subscription.gymId, suspendedAt: { not: null } },
+          data: { isActive: true, suspendedAt: null },
+        });
+      }
     });
 
-    return toDto(await requireSubscription(ctx, id));
+    return withUsage(ctx, await requireSubscription(ctx, id));
+  },
+
+  // Closes the gyms whose subscription is unpaid beyond the grace period (a trial that never paid
+  // counts too). Free subscriptions are never overdue. Safe to run again at any time.
+  async suspendOverdue(
+    ctx: Pick<PlatformContext, 'db'>,
+    today: Date = todayUtc()
+  ): Promise<SuspendOverdueResult> {
+    const cutoff = addDays(today, -env.subscriptionGraceDays);
+    const overdue = await ctx.db.gymSubscription.findMany({
+      where: {
+        status: { in: ['trialing', 'active'] },
+        nextPaymentDue: { lt: cutoff },
+        gym: { isActive: true },
+      },
+    });
+    const gymIds = overdue
+      .filter((row) => amountDue(row).gt(0))
+      .map((row) => row.gymId);
+    if (gymIds.length === 0) {
+      return { suspended: 0 };
+    }
+    const result = await ctx.db.gym.updateMany({
+      where: { id: { in: gymIds }, isActive: true },
+      data: { isActive: false, suspendedAt: new Date() },
+    });
+    return { suspended: result.count };
   },
 
   async listPayments(ctx: PlatformContext): Promise<GymSubscriptionPayment[]> {
@@ -226,5 +318,28 @@ export const gymSubscriptionService = {
       take: 200,
     });
     return rows.map(toPaymentDto);
+  },
+
+  // What the gym admin sees of the gym's own plan: terms, usage against the limits, recent payments
+  // and where the gym is reached. Read only; the platform owner changes the terms.
+  async mine(ctx: TenantContext): Promise<MyGymBilling> {
+    const [gym, subscription, payments, locations] = await Promise.all([
+      ctx.db.gym.findFirstOrThrow(),
+      ctx.db.gymSubscription.findFirst({
+        include: includeGym,
+        orderBy: { createdAt: 'desc' },
+      }),
+      ctx.db.gymSubscriptionPayment.findMany({
+        include: { gym: true, subscription: true },
+        orderBy: { paidAt: 'desc' },
+        take: 12,
+      }),
+      ctx.db.gymLocation.count({ where: { isActive: true } }),
+    ]);
+    return {
+      subscription: subscription ? toDto(subscription, { locations }) : null,
+      payments: payments.map(toPaymentDto),
+      address: addressOf(gym, subscription?.customDomainPrice != null),
+    };
   },
 };

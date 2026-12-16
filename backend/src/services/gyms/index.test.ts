@@ -6,7 +6,7 @@ import { gymAdminService } from '@/services/gym-admins';
 import { DEFAULT_CLASSES } from '@/services/classes/defaults';
 import { DEFAULT_PROGRAMS } from '@/services/workout-programs/defaults';
 import { ConflictError, NotFoundError, ValidationError } from '@/errors';
-import type { GymFormValues } from '@gym/shared/validation/gyms';
+import { gymFormSchema, type GymFormValues } from '@gym/shared/validation/gyms';
 
 const prisma = new PrismaClient();
 
@@ -184,6 +184,169 @@ describe('gymService', () => {
     await expect(
       gymService.create(ctx, gymInput({ name: 'Other', subdomain: 'alpha' }))
     ).rejects.toBeInstanceOf(ConflictError);
+  });
+
+  it('validates the subdomain like a DNS label and keeps platform names reserved', () => {
+    const parse = (subdomain: string) =>
+      gymFormSchema.safeParse(gymInput({ subdomain })).success;
+    expect(parse('')).toBe(true);
+    expect(parse('alpha-gym')).toBe(true);
+    for (const bad of [
+      'Alpha',
+      'a',
+      'ab',
+      '-alpha',
+      'alpha-',
+      'al pha',
+      'www',
+      'api',
+    ]) {
+      expect(parse(bad), bad).toBe(false);
+    }
+  });
+
+  describe('custom domain add-on', () => {
+    const addOn = async (gymId: string, price: number | null) =>
+      prisma.gymSubscription.create({
+        data: {
+          gymId,
+          planName: 'Pro',
+          cycle: 'monthly',
+          price: '100.00',
+          customDomainPrice: price === null ? null : price.toFixed(2),
+          status: 'trialing',
+          startDate: new Date(),
+          currentPeriodEnd: new Date(),
+          nextPaymentDue: new Date(),
+        },
+      });
+
+    it('needs the add-on, then waits for the DNS record before it serves the gym', async () => {
+      await expect(
+        gymService.create(ctx, gymInput({ customDomain: 'alphagym.com' }))
+      ).rejects.toBeInstanceOf(ValidationError);
+
+      const gym = await gymService.create(
+        ctx,
+        gymInput({ subdomain: 'alpha' })
+      );
+      const withDomain = gymInput({
+        subdomain: 'alpha',
+        customDomain: 'AlphaGym.com',
+      });
+      await expect(
+        gymService.update(ctx, gym.id, withDomain)
+      ).rejects.toBeInstanceOf(ValidationError);
+
+      await addOn(gym.id, 20);
+      const pending = await gymService.update(ctx, gym.id, withDomain);
+      expect(pending).toMatchObject({
+        customDomain: 'alphagym.com',
+        customDomainStatus: 'pending',
+        customDomainAddon: true,
+        host: 'alpha.localhost',
+      });
+      expect(pending.customDomainDns?.txtName).toBe(
+        '_healthfit-verify.alphagym.com'
+      );
+      expect(pending.customDomainDns?.txtValue).toMatch(
+        /^healthfit-verify=[0-9a-f]{32}$/
+      );
+
+      await expect(
+        gymService.verifyCustomDomain(ctx, gym.id, async () => [['wrong']])
+      ).rejects.toBeInstanceOf(ValidationError);
+
+      // A DNS host may split a long value into several strings.
+      const [head, tail] = [
+        pending.customDomainDns!.txtValue.slice(0, 20),
+        pending.customDomainDns!.txtValue.slice(20),
+      ];
+      const verified = await gymService.verifyCustomDomain(
+        ctx,
+        gym.id,
+        async () => [['other'], [head, tail]]
+      );
+      expect(verified).toMatchObject({
+        customDomainStatus: 'verified',
+        host: 'alphagym.com',
+      });
+
+      const cleared = await gymService.update(ctx, gym.id, {
+        ...withDomain,
+        customDomain: '',
+      });
+      expect(cleared).toMatchObject({
+        customDomain: '',
+        customDomainStatus: 'none',
+        customDomainDns: null,
+        host: 'alpha.localhost',
+      });
+    });
+
+    it('does not take an address on the platform domain as a custom domain', async () => {
+      const gym = await gymService.create(
+        ctx,
+        gymInput({ subdomain: 'alpha' })
+      );
+      await addOn(gym.id, 0);
+      await expect(
+        gymService.update(
+          ctx,
+          gym.id,
+          gymInput({ subdomain: 'alpha', customDomain: 'beta.localhost' })
+        )
+      ).rejects.toBeInstanceOf(ValidationError);
+    });
+
+    it('finds the gym behind a host name for the sign-in page', async () => {
+      const gym = await gymService.create(
+        ctx,
+        gymInput({ name: 'Alpha Gym', subdomain: 'alpha' })
+      );
+      await addOn(gym.id, 20);
+      const visitor = { db: prisma };
+
+      expect(
+        await gymService.brandingForHost(visitor, 'ALPHA.localhost:5173')
+      ).toMatchObject({ name: 'Alpha Gym', country: 'AL' });
+      expect(
+        await gymService.brandingForHost(visitor, 'beta.localhost')
+      ).toBeNull();
+      expect(await gymService.brandingForHost(visitor, 'localhost')).toBeNull();
+      expect(
+        await gymService.brandingForHost(visitor, 'not a host')
+      ).toBeNull();
+
+      await gymService.update(
+        ctx,
+        gym.id,
+        gymInput({
+          name: 'Alpha Gym',
+          subdomain: 'alpha',
+          customDomain: 'alphagym.com',
+        })
+      );
+      expect(
+        await gymService.brandingForHost(visitor, 'alphagym.com')
+      ).toBeNull();
+      const { customDomainToken } = await prisma.gym.findUniqueOrThrow({
+        where: { id: gym.id },
+      });
+      await gymService.verifyCustomDomain(ctx, gym.id, async () => [
+        [`healthfit-verify=${customDomainToken}`],
+      ]);
+      expect(
+        await gymService.brandingForHost(visitor, 'alphagym.com')
+      ).toMatchObject({
+        name: 'Alpha Gym',
+      });
+
+      await gymService.setActive(ctx, gym.id, false);
+      expect(
+        await gymService.brandingForHost(visitor, 'alpha.localhost')
+      ).toBeNull();
+    });
   });
 
   it('toggles active status and reports missing gyms', async () => {

@@ -34,6 +34,12 @@ export const useGyms = () => {
     onSuccess: invalidate,
   });
 
+  const verifyDomain = useMutation({
+    meta: { success: 'Domain verified.' },
+    mutationFn: (gymId: string) => gymsService.verifyDomain(gymId),
+    onSuccess: invalidate,
+  });
+
   return {
     gyms: gymsQuery.data ?? [],
     isLoading: gymsQuery.isLoading,
@@ -41,5 +47,26 @@ export const useGyms = () => {
     createGym,
     updateGym,
     setGymActive,
+    verifyDomain,
   };
+};
+
+// Super admin: the domain gyms' subdomains live under and where own domains must point.
+export const usePlatformDomainSettings = () =>
+  useQuery({
+    queryKey: ['gyms', 'domain-settings'],
+    queryFn: gymsService.domainSettings,
+    staleTime: Infinity,
+  });
+
+// Public: the gym whose address (subdomain or own domain) the page was opened on, if any.
+export const useGymBranding = () => {
+  const host = window.location.host;
+  return useQuery({
+    queryKey: ['gym-branding', host],
+    queryFn: () => gymsService.branding(host),
+    meta: { silent: true },
+    staleTime: 10 * 60 * 1000,
+    retry: false,
+  });
 };

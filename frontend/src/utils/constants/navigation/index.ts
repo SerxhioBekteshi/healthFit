@@ -56,6 +56,12 @@ const superAdminNavigationItems: NavigationItem[] = [
     group: msg('Platform'),
   },
   {
+    label: msg('Plans'),
+    to: '/super-admin/platform-plans',
+    icon: 'badge',
+    group: msg('Billing'),
+  },
+  {
     label: msg('Subscriptions'),
     to: '/super-admin/gym-subscriptions',
     icon: 'card',

@@ -1,5 +1,160 @@
 // Italian. Keys are the English texts used in the app; every key must be translated (npm run i18n:check).
 export const it: Record<string, string> = {
+  Button: 'Pulsante',
+  'Choose a colour combination.': 'Scegli una combinazione di colori.',
+  'Choose the colours of your gym’s app for your team and your members, on the web and on the phone. Dark and light theme both stay, with your colours.':
+    'Scegli i colori dell’app della tua palestra per il tuo team e i tuoi iscritti, sul web e sul telefono. Tema scuro e chiaro restano, con i tuoi colori.',
+  'Colour combinations': 'Combinazioni di colori',
+  Colours: 'Colori',
+  'Colours can be changed once your plan includes your own domain.':
+    'I colori si possono cambiare quando il tuo piano include il dominio proprio.',
+  'Colours saved.': 'Colori salvati.',
+  Crimson: 'Cremisi',
+  Default: 'Predefinito',
+  Forest: 'Foresta',
+  Gold: 'Oro',
+  Link: 'Link',
+  Monochrome: 'Monocromo',
+  Ocean: 'Oceano',
+  Royal: 'Reale',
+  Sunset: 'Tramonto',
+  'Your own colours come with your own domain. Try the combinations below; to save one, ask the platform to add the custom domain add-on to your plan.':
+    'I tuoi colori arrivano con il tuo dominio. Prova le combinazioni qui sotto; per salvarne una, chiedi alla piattaforma di aggiungere l’opzione dominio personalizzato al tuo piano.',
+  'First payment: {{amount}} (setup fee {{fee}} included). Locations: {{locations}}.':
+    'Primo pagamento: {{amount}} (incluso il costo di attivazione {{fee}}). Sedi: {{locations}}.',
+  'Use letters or numbers in the gym name to get your own domain.':
+    'Usa lettere o numeri nel nome della palestra per avere il tuo dominio.',
+  'Choose a plan to add your own domain.':
+    'Scegli un piano per aggiungere il tuo dominio.',
+  'Next payment': 'Prossimo pagamento',
+  'No plan has been set up for your gym yet.':
+    'Per la tua palestra non è ancora stato impostato alcun piano.',
+  None: 'Nessuno',
+  'Not included': 'Non incluso',
+  'Not paid yet': 'Non ancora pagata',
+  'Not set yet': 'Non ancora impostato',
+  'Nothing to pay': 'Niente da pagare',
+  'One-time setup fee': 'Costo di attivazione una tantum',
+  'Own domain': 'Dominio proprio',
+  'Own domain add-on ({{cycle}})': 'Opzione dominio proprio ({{cycle}})',
+  Paid: 'Pagata',
+  'Plan and billing': 'Piano e fatturazione',
+  'Plan price ({{cycle}})': 'Prezzo del piano ({{cycle}})',
+  'Platform address': 'Indirizzo sulla piattaforma',
+  'Recent payments': 'Ultimi pagamenti',
+  'That subdomain or domain is already in use.':
+    'Questo sottodominio o dominio è già in uso.',
+  "This plan is in a different currency than your country's.":
+    'Questo piano è in una valuta diversa da quella del tuo paese.',
+  'Want your own domain, like yourgym.com? Ask the platform to add the custom domain add-on to your plan. Members can keep using your platform address.':
+    'Vuoi il tuo dominio, come yourgym.com? Chiedi alla piattaforma di aggiungere l’opzione dominio personalizzato al tuo piano. Gli iscritti possono continuare a usare l’indirizzo sulla piattaforma.',
+  'What your gym pays the platform for hosting, and the address it is reached at.':
+    'Quanto la tua palestra paga alla piattaforma per l’hosting e l’indirizzo a cui è raggiungibile.',
+  'Where your members find you': 'Dove ti trovano i tuoi iscritti',
+  'Your plan includes your own domain. Tell the platform which domain you want and the DNS records will appear here.':
+    'Il tuo piano include il dominio proprio. Comunica alla piattaforma quale dominio vuoi e i record DNS compariranno qui.',
+  'includes setup fee': 'include il costo di attivazione',
+  plans: 'piani',
+  '{{used}} / {{limit}} locations': '{{used}} / {{limit}} sedi',
+  '+ {{amount}} custom domain': '+ {{amount}} dominio personalizzato',
+  '+ {{amount}} setup fee (unpaid)':
+    '+ {{amount}} costo di attivazione (non pagato)',
+  '1. CNAME record: point the domain to': '1. Record CNAME: punta il dominio a',
+  '2. TXT record at {{name}}': '2. Record TXT su {{name}}',
+  'A gym still unpaid after the grace period is closed.':
+    'Una palestra ancora non in regola dopo il periodo di tolleranza viene chiusa.',
+  'A plan only fits gyms that bill in this currency.':
+    'Un piano è adatto solo alle palestre che fatturano in questa valuta.',
+  "Add the custom domain add-on to the gym's subscription first.":
+    "Aggiungi prima l'opzione dominio personalizzato all'abbonamento della palestra.",
+  'Add-on price per billing period':
+    "Prezzo dell'opzione per periodo di fatturazione",
+  'Changes apply to new subscriptions. Gyms already on this plan keep their terms.':
+    'Le modifiche valgono per i nuovi abbonamenti. Le palestre già su questo piano mantengono le proprie condizioni.',
+  'Charged on top when the gym uses its own domain.':
+    'Addebitato in più quando la palestra usa un proprio dominio.',
+  'Check DNS now': 'Controlla DNS ora',
+  'Choose a plan.': 'Scegli un piano.',
+  'Choose the currency.': 'Scegli la valuta.',
+  'Close gyms with unpaid subscriptions?':
+    'Chiudere le palestre con abbonamento non pagato?',
+  'Close unpaid gyms': 'Chiudi le palestre non pagate',
+  'Closed: unpaid': 'Chiusa: non pagato',
+  'Create Plan': 'Crea piano',
+  'Create plan': 'Crea piano',
+  'Create the tiers you want to sell to gyms.':
+    'Crea i livelli che vuoi vendere alle palestre.',
+  'Custom deal': 'Offerta personalizzata',
+  'Custom domain / month': 'Dominio personalizzato / mese',
+  'Custom domain add-on (per month)':
+    'Opzione dominio personalizzato (al mese)',
+  'Custom domain add-on (the gym uses its own domain)':
+    'Opzione dominio personalizzato (la palestra usa un proprio dominio)',
+  'DNS changes can take a few hours. The domain serves the gym once the TXT record is found.':
+    'Le modifiche DNS possono richiedere qualche ora. Il dominio serve la palestra non appena il record TXT viene trovato.',
+  'DNS records for {{domain}}': 'Record DNS per {{domain}}',
+  'Domain verified.': 'Dominio verificato.',
+  'Edit Plan': 'Modifica piano',
+  'First payment due': 'Scadenza del primo pagamento',
+  'Gyms that are still unpaid after the grace period are closed until they pay. Their data is kept. This also runs on its own in production.':
+    'Le palestre ancora non in regola dopo il periodo di tolleranza vengono chiuse finché non pagano. I loro dati vengono conservati. Questo avviene anche automaticamente in produzione.',
+  'It includes the one-time setup fee of {{fee}}.':
+    'Include il costo di attivazione una tantum di {{fee}}.',
+  'Leave empty for no limit.': 'Lascia vuoto per nessun limite.',
+  'Leave empty to set it later.': 'Lascia vuoto per impostarlo più tardi.',
+  Limits: 'Limiti',
+  'Location limit': 'Limite di sedi',
+  'Monthly price': 'Prezzo mensile',
+  'Next payment: {{amount}}': 'Prossimo pagamento: {{amount}}',
+  'No custom domain': 'Nessun dominio personalizzato',
+  'No plan yet': 'Nessun piano per ora',
+  'No plans yet': 'Ancora nessun piano',
+  'One time, charged with the first payment.':
+    'Una tantum, addebitato con il primo pagamento.',
+  'Pick a plan to fill in its prices and limits, or set a custom deal.':
+    "Scegli un piano per compilare prezzi e limiti, oppure imposta un'offerta personalizzata.",
+  'Pick a plan to start the subscription now, with its setup fee and limits. Or leave it and subscribe the gym later.':
+    "Scegli un piano per avviare subito l'abbonamento, con costo di attivazione e limiti. Oppure lascia vuoto e abbona la palestra più tardi.",
+  'Plan not found.': 'Piano non trovato.',
+  'Plan status updated.': 'Stato del piano aggiornato.',
+  Plans: 'Piani',
+  'Platform plan': 'Piano della piattaforma',
+  'Powered by HealthFIT': 'Offerto da HealthFIT',
+  'Save, then publish the DNS records shown below.':
+    'Salva, poi pubblica i record DNS mostrati qui sotto.',
+  'Search by plan name': 'Cerca per nome del piano',
+  'Setup fee': 'Costo di attivazione',
+  'Sign in to see your membership, check-ins and balance.':
+    'Accedi per vedere abbonamento, ingressi e saldo.',
+  'The first payment is due on this date. A gym still unpaid after the grace period is closed.':
+    'Il primo pagamento scade in questa data. Una palestra ancora non in regola dopo il periodo di tolleranza viene chiusa.',
+  'The limit is too high.': 'Il limite è troppo alto.',
+  'The limit must be at least 1.': 'Il limite deve essere almeno 1.',
+  'The setup fee was already paid.':
+    'Il costo di attivazione è già stato pagato.',
+  'The tiers you sell to gyms. Price them above your hosting, support and payment costs.':
+    'I livelli che vendi alle palestre. Fissa prezzi superiori ai costi di hosting, assistenza e pagamenti.',
+  'This gym has no custom domain.':
+    'Questa palestra non ha un dominio personalizzato.',
+  'This gym has reached the location limit of its plan.':
+    'Questa palestra ha raggiunto il limite di sedi del suo piano.',
+  "This plan is in a different currency than the gym's.":
+    'Questo piano è in una valuta diversa da quella della palestra.',
+  'This subdomain is reserved.': 'Questo sottodominio è riservato.',
+  'Unpaid gyms were closed.': 'Le palestre non pagate sono state chiuse.',
+  'Update plan': 'Aggiorna piano',
+  Usage: 'Utilizzo',
+  'Use 3 to 63 characters, starting and ending with a letter or number.':
+    'Usa da 3 a 63 caratteri, iniziando e finendo con una lettera o un numero.',
+  'Use the subdomain field for addresses on the platform domain.':
+    'Usa il campo sottodominio per gli indirizzi sul dominio della piattaforma.',
+  Verified: 'Verificato',
+  'Waiting for DNS': 'In attesa del DNS',
+  'We could not find the DNS record yet. Changes can take a few hours to appear; try again later.':
+    'Non abbiamo ancora trovato il record DNS. Le modifiche possono richiedere qualche ora; riprova più tardi.',
+  'Welcome to {{gym}}': 'Benvenuto in {{gym}}',
+  'Yearly price': 'Prezzo annuale',
+  'incl. {{amount}} setup fee': 'incl. {{amount}} di costo di attivazione',
   '& revenue': 'e ricavi',
   '& lockers': 'e armadietti',
   '(tap to fill it in).': '(tocca per compilarlo).',

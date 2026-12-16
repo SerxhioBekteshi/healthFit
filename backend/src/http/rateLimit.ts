@@ -52,3 +52,9 @@ export const memberSignupRateLimit = createRateLimiter({
   windowMs: FIFTEEN_MINUTES,
   limit: env.rateLimit.memberSignupMax,
 });
+
+// Every sign-in page load looks up the gym by its address; only public name and logo come back.
+export const brandingRateLimit = createRateLimiter({
+  windowMs: FIFTEEN_MINUTES,
+  limit: env.rateLimit.brandingMax,
+});

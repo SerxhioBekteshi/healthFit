@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { gymSubscriptionsService } from '@/services/gym-subscriptions';
+import { gymsService } from '@/services/gyms';
 import type {
   CreateGymSubscriptionValues,
   SubscriptionPaymentValues,
@@ -8,6 +9,29 @@ import type {
 
 const subscriptionsKey = ['gym-subscriptions'] as const;
 const paymentsKey = ['billings'] as const;
+const myBillingKey = ['gym-subscriptions', 'mine'] as const;
+
+// Gym admin: the gym's own plan and address, and the check of its own domain's DNS records.
+export const useMyBilling = () => {
+  const queryClient = useQueryClient();
+  const billingQuery = useQuery({
+    queryKey: myBillingKey,
+    queryFn: gymSubscriptionsService.mine,
+  });
+
+  const verifyOwnDomain = useMutation({
+    meta: { success: 'Domain verified.' },
+    mutationFn: () => gymsService.verifyOwnDomain(),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: myBillingKey }),
+  });
+
+  return {
+    billing: billingQuery.data ?? null,
+    isLoading: billingQuery.isLoading,
+    error: billingQuery.error,
+    verifyOwnDomain,
+  };
+};
 
 export const useGymSubscriptions = () => {
   const queryClient = useQueryClient();
@@ -72,6 +96,18 @@ export const useGymSubscriptions = () => {
     onSuccess: invalidate,
   });
 
+  // The gyms it closes change status, so the gyms list refreshes too.
+  const suspendOverdue = useMutation({
+    meta: { success: 'Unpaid gyms were closed.' },
+    mutationFn: () => gymSubscriptionsService.suspendOverdue(),
+    onSuccess: async () => {
+      await Promise.all([
+        invalidate(),
+        queryClient.invalidateQueries({ queryKey: ['gyms'] }),
+      ]);
+    },
+  });
+
   return {
     subscriptions: subscriptionsQuery.data ?? [],
     payments: paymentsQuery.data ?? [],
@@ -81,5 +117,6 @@ export const useGymSubscriptions = () => {
     updateSubscription,
     setSubscriptionStatus,
     recordPayment,
+    suspendOverdue,
   };
 };

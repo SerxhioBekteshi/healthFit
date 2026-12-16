@@ -66,6 +66,10 @@ Tests use a separate database: create `gym_app_test`, set its URL in `backend/.e
 | `BETTER_AUTH_URL`    | backend  | Public base URL of the API                |
 | `PORT`               | backend  | API port (default 4000)                   |
 | `CORS_ORIGINS`       | backend  | Comma-separated web origins (credentials) |
+| `PLATFORM_DOMAIN`    | backend  | Domain gyms' subdomains live under (`alpha.<domain>`; default `localhost`) |
+| `CUSTOM_DOMAIN_TARGET` | backend | Host a gym's own domain points its CNAME at (default `cname.<PLATFORM_DOMAIN>`) |
+| `SUBSCRIPTION_GRACE_DAYS` | backend | Days after the due date before an unpaid gym is closed (default 7) |
+| `AUTO_SUSPEND_UNPAID` | backend | Close unpaid gyms automatically every 6 hours (default: on in production) |
 | `SMTP_HOST`          | backend  | SMTP server for sign-up codes (required in production; in development the code is `111111`) |
 | `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | backend | Optional SMTP port (587), login and sender |
 | `VITE_API_BASE_URL`  | frontend | API origin; empty uses the dev proxy      |

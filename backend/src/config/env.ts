@@ -5,6 +5,11 @@ const port = Number(process.env.PORT ?? 4000);
 // Number of reverse proxies in front of the API (0 means none); needed to see the real client IP.
 const trustProxy = Number(process.env.TRUST_PROXY ?? 0);
 
+const platformDomain = (process.env.PLATFORM_DOMAIN ?? 'localhost')
+  .trim()
+  .toLowerCase();
+const graceDays = Number(process.env.SUBSCRIPTION_GRACE_DAYS ?? 7);
+
 export const env = {
   nodeEnv: process.env.NODE_ENV ?? 'development',
   port,
@@ -19,6 +24,8 @@ export const env = {
     inviteMax: Number(process.env.RATE_LIMIT_INVITE_MAX ?? 30),
     // Member sign-up steps (email lookup, register, claim) per IP in 15 minutes.
     memberSignupMax: Number(process.env.RATE_LIMIT_MEMBER_SIGNUP_MAX ?? 20),
+    // Gym branding lookups (one per sign-in page load) per IP in 15 minutes.
+    brandingMax: Number(process.env.RATE_LIMIT_BRANDING_MAX ?? 120),
   },
   // Uploaded gym photos; relative paths resolve from the backend working directory.
   uploadsDir: path.resolve(process.env.UPLOADS_DIR ?? 'uploads'),
@@ -30,6 +37,14 @@ export const env = {
     user: process.env.SMTP_USER ?? '',
     pass: process.env.SMTP_PASS ?? '',
     from: process.env.MAIL_FROM ?? 'HealthFIT <no-reply@healthfit.app>',
+    // Domains that never get mail (comma-separated), on top of the reserved .test/.example/.invalid/.localhost.
+    skipDomains: (
+      process.env.MAIL_SKIP_DOMAINS ??
+      'test.com,example.com,example.net,example.org'
+    )
+      .split(',')
+      .map((domain) => domain.trim().toLowerCase())
+      .filter(Boolean),
   },
   // Origins allowed to call the API with credentials (web SPA); mobile does not need CORS.
   corsOrigins: (process.env.CORS_ORIGINS ?? 'http://localhost:5173')
@@ -43,4 +58,18 @@ export const env = {
     'http://localhost:5173'
   ).replace(/\/+$/, ''),
   authUrl: process.env.BETTER_AUTH_URL ?? `http://localhost:${port}`,
+  // Domain the gyms' subdomains live under (alpha.<platformDomain>). `*.localhost` works in development.
+  platformDomain: platformDomain,
+  // Host a gym points its own domain's CNAME record at.
+  customDomainTarget: (
+    process.env.CUSTOM_DOMAIN_TARGET ?? `cname.${platformDomain}`
+  ).toLowerCase(),
+  // Days after the due date before an unpaid gym is closed.
+  subscriptionGraceDays:
+    Number.isInteger(graceDays) && graceDays >= 0 ? graceDays : 7,
+  // Whether the server closes unpaid gyms by itself (every few hours); on by default in production.
+  autoSuspendUnpaid:
+    (process.env.AUTO_SUSPEND_UNPAID ??
+      String((process.env.NODE_ENV ?? 'development') === 'production')) ===
+    'true',
 };
