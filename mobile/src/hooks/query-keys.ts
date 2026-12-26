@@ -11,6 +11,8 @@ export const queryKeys = {
   classes: ['classes'] as const,
   workoutPrograms: ['workout-programs'] as const,
   gymLocations: ['gym-locations'] as const,
+  priceList: ['price-list'] as const,
+  openingHours: ['opening-hours'] as const,
   communityGyms: (country: string) => ['community-gyms', country] as const,
   myGyms: ['my-gyms'] as const,
   products: ['products'] as const,

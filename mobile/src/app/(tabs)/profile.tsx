@@ -81,8 +81,8 @@ export default function ProfileScreen(): React.ReactElement {
         />
         <ListRow
           icon="location-outline"
-          title={t('Gym locations')}
-          subtitle={t('Addresses, directions and phone numbers')}
+          title={t('Gym details')}
+          subtitle={t('Photos, opening hours and locations')}
           onPress={() => router.push('/locations')}
         />
       </ListGroup>

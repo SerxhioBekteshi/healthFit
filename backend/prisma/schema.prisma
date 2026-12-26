@@ -147,7 +147,9 @@ model Gym {
   businessHours          String             @default("")
   // Local opening window (HH:MM) in `timezone`; used for check-in validation.
   opensAt                String             @default("06:00")
-  closesAt               String             @default("22:00")
+  closesAt               String             @default("23:00")
+  // Null uses the legacy daily opensAt/closesAt window until the owner sets a weekly schedule.
+  openingHours           Json?
   timezone               String             @default("Europe/Tirane")
   // How members may pay; the owner turns each off in the payment settings (at least one stays on).
   acceptCard             Boolean            @default(true)
@@ -559,19 +561,19 @@ model MembershipPlan {
   @@index([gymId])
 }
 
-// A limited-time price for some plans, e.g. "New Year's Eve" or a seasonal price list. While it is
-// valid (inclusive gym-local dates) its item prices replace the regular price of those plans.
+// Optional packages for plans, valid over inclusive gym-local dates.
 model PriceOffer {
-  id         String   @id @default(cuid())
-  gymId      String
-  name       String
-  inclusions String[] @default([])
-  paletteId  String   @default("silver_gold")
-  startDate  DateTime
-  endDate    DateTime
-  isActive   Boolean  @default(true)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id             String   @id @default(cuid())
+  gymId          String
+  name           String
+  inclusions     String[] @default([])
+  inclusionIcons String[] @default([])
+  paletteId      String   @default("silver_gold")
+  startDate      DateTime
+  endDate        DateTime
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   gym   Gym              @relation(fields: [gymId], references: [id], onDelete: Cascade)
   items PriceOfferItem[]

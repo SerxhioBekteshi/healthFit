@@ -6,6 +6,7 @@ export interface PriceListPhoto {
 }
 
 export interface PriceList {
+  gymName: string;
   notes: string[];
   photos: PriceListPhoto[];
 }

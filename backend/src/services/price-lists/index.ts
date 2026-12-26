@@ -24,11 +24,17 @@ const photoPath = (row: PhotoRow): string =>
 
 export const priceListService = {
   async get(ctx: TenantContext): Promise<PriceList> {
-    const [notes, photos] = await Promise.all([
+    const [gym, notes, photos] = await Promise.all([
+      ctx.db.gym.findFirst({
+        where: { id: ctx.gymId },
+        select: { name: true },
+      }),
       ctx.db.priceListNote.findMany({ orderBy: { position: 'asc' } }),
       ctx.db.gymPhoto.findMany({ orderBy: { createdAt: 'asc' } }),
     ]);
+    if (!gym) throw new NotFoundError('Gym not found.');
     return {
+      gymName: gym.name,
       notes: notes.map((note) => note.text),
       photos: photos.map(toPhotoDto),
     };

@@ -11,6 +11,7 @@ import type { GymLocationFormValues } from '@gym/shared/validation/gym-locations
 import { t } from '@/i18n';
 import { locationMapLink } from '@/utils/maps';
 import { GymLocationFormDrawer } from './GymLocationFormDrawer';
+import { OpeningHoursEditor } from '@/views/gym/opening-hours/OpeningHoursEditor';
 
 export const GymLocationsPage: React.FC = () => {
   const {
@@ -22,6 +23,7 @@ export const GymLocationsPage: React.FC = () => {
     setLocationActive,
   } = useGymLocations();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [hoursOpen, setHoursOpen] = useState(false);
   const [editing, setEditing] = useState<GymLocation | null>(null);
 
   const saveMutation = editing ? updateLocation : createLocation;
@@ -81,17 +83,28 @@ export const GymLocationsPage: React.FC = () => {
       searchValue: () => '',
       cell: (location) => {
         const link = locationMapLink(location);
-        return link ? (
-          <a
-            href={link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-signal hover:underline"
-          >
-            {t('Open map')}
-          </a>
-        ) : (
-          <span className="text-warn">{t('Pin not set')}</span>
+        return (
+          <div className="grid gap-1">
+            {link ? (
+              <a
+                href={link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-signal hover:underline"
+              >
+                {t('Open map')}
+              </a>
+            ) : null}
+            {location.latitude === null || location.longitude === null ? (
+              <button
+                type="button"
+                onClick={() => openDrawer(location)}
+                className="text-left text-xs text-warn hover:underline"
+              >
+                {t('Set a pin for map preview')}
+              </button>
+            ) : null}
+          </div>
         );
       },
     },
@@ -147,9 +160,18 @@ export const GymLocationsPage: React.FC = () => {
         title={t('My')}
         accent={t('gyms')}
         actions={
-          <Button icon="plus" onClick={() => openDrawer(null)}>
-            {t('Add gym')}
-          </Button>
+          <>
+            <Button
+              variant="secondary"
+              icon="clock"
+              onClick={() => setHoursOpen(true)}
+            >
+              {t('View opening hours')}
+            </Button>
+            <Button icon="plus" onClick={() => openDrawer(null)}>
+              {t('Add gym')}
+            </Button>
+          </>
         }
       />
 
@@ -167,6 +189,10 @@ export const GymLocationsPage: React.FC = () => {
         emptyHint={t('Add the places where your members can train.')}
       />
 
+      <OpeningHoursEditor
+        isOpen={hoursOpen}
+        onClose={() => setHoursOpen(false)}
+      />
       <GymLocationFormDrawer
         isOpen={isDrawerOpen}
         location={editing}

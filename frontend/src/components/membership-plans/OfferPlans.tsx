@@ -20,6 +20,7 @@ export const OfferPlans: React.FC<OfferPlansProps> = ({
     startDate={group.offer.startDate}
     endDate={group.offer.endDate}
     inclusions={group.offer.inclusions}
+    inclusionIcons={group.offer.inclusionIcons}
     paletteId={group.offer.paletteId}
     disabled={disabled}
     items={group.items.map(({ plan, price }) => ({

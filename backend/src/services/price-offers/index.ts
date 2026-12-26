@@ -10,12 +10,16 @@ import type { TenantContext } from '@/tenant/context';
 import { formatDateOnly, localParts, parseDateOnly } from '@/utils/dates';
 import type {
   PlanOffer,
+  OfferPerkIcon,
   PriceOffer,
   PriceOfferPaletteId,
   PriceOfferStatus,
 } from '@gym/shared/types';
 import type { PriceOfferFormValues } from '@gym/shared/validation/price-offers';
-import { OFFER_PALETTE_IDS } from '@gym/shared/validation/price-offers';
+import {
+  OFFER_PALETTE_IDS,
+  OFFER_PERK_ICON_IDS,
+} from '@gym/shared/validation/price-offers';
 
 type OfferWithItems = OfferRow & { items: (ItemRow & { plan: PlanRow })[] };
 
@@ -40,6 +44,25 @@ const effectivePalette = (
     ? (paletteId as PriceOfferPaletteId)
     : 'silver_gold';
 
+const inclusionIcons = (
+  icons: string[],
+  inclusions: string[]
+): OfferPerkIcon[] => {
+  if (icons.length === 0) return inclusions.map(() => 'badge');
+  if (icons.length !== inclusions.length) {
+    throw new ValidationError('Stored offer icons are invalid.');
+  }
+  return icons.map((icon) => {
+    const recognized = OFFER_PERK_ICON_IDS.find((id) => id === icon);
+    if (!recognized)
+      throw new ValidationError('Stored offer icons are invalid.');
+    return recognized;
+  });
+};
+
+const inputIcons = (input: PriceOfferFormValues): OfferPerkIcon[] =>
+  inclusionIcons(input.inclusionIcons, input.inclusions);
+
 const assertPaletteAvailable = async (
   ctx: TenantContext,
   paletteId: PriceOfferPaletteId
@@ -62,6 +85,7 @@ const toDto = (
   gymId: row.gymId,
   name: row.name,
   inclusions: row.inclusions,
+  inclusionIcons: inclusionIcons(row.inclusionIcons, row.inclusions),
   paletteId: effectivePalette(row.paletteId, available),
   startDate: formatDateOnly(row.startDate),
   endDate: formatDateOnly(row.endDate),
@@ -139,6 +163,7 @@ export const priceOfferService = {
           gymId: ctx.gymId,
           name: input.name,
           inclusions: input.inclusions,
+          inclusionIcons: inputIcons(input),
           paletteId: input.paletteId,
           startDate: parseDateOnly(input.startDate),
           endDate: parseDateOnly(input.endDate),
@@ -165,6 +190,7 @@ export const priceOfferService = {
         data: {
           name: input.name,
           inclusions: input.inclusions,
+          inclusionIcons: inputIcons(input),
           ...(paletteAvailable ? { paletteId: input.paletteId } : {}),
           startDate: parseDateOnly(input.startDate),
           endDate: parseDateOnly(input.endDate),
@@ -247,6 +273,7 @@ export const priceOfferService = {
         id: offer.id,
         name: offer.name,
         inclusions: offer.inclusions,
+        inclusionIcons: inclusionIcons(offer.inclusionIcons, offer.inclusions),
         paletteId: effectivePalette(offer.paletteId, theme.available),
         price: item.price.toNumber(),
         startDate: formatDateOnly(offer.startDate),

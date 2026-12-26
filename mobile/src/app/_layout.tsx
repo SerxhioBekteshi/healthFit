@@ -70,7 +70,7 @@ const RootNavigator: React.FC = () => {
           <Stack.Screen name="explore" options={{ title: t('Explore gyms') }} />
           <Stack.Screen
             name="locations"
-            options={{ title: t('Gym locations') }}
+            options={{ title: t('Gym details') }}
           />
         </Stack.Protected>
         <Stack.Protected guard={inCommunity}>

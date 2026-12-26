@@ -4,6 +4,7 @@ import type {
   StaffMember as StaffRow,
 } from '@prisma/client';
 import { NotFoundError, ValidationError } from '@/errors';
+import { openingHoursService } from '@/services/opening-hours';
 import type { TenantContext } from '@/tenant/context';
 import type { GymClass } from '@gym/shared/types';
 import type { ClassFormValues } from '@gym/shared/validation/classes';
@@ -85,6 +86,9 @@ const prepare = async (
   current?: ClassRow
 ) => {
   const weekdays = [...new Set(input.weekdays)].sort();
+  if (!current || current.isActive) {
+    await openingHoursService.assertClassTime(ctx, { ...input, weekdays });
+  }
   let staffMemberId: string | null = null;
   if (input.staffMemberId) {
     // A class may keep an instructor that was deactivated since.
@@ -158,6 +162,9 @@ export const classService = {
     isActive: boolean
   ): Promise<GymClass> {
     const current = await requireClass(ctx, id);
+    if (isActive) {
+      await openingHoursService.assertClassTime(ctx, current);
+    }
     if (isActive && current.staffMember) {
       await assertInstructorFree(ctx, current.staffMember, current, id);
     }

@@ -862,9 +862,9 @@ const seedBeta = async () => {
       contactPhone: '+355 52 223 344',
       subdomain: 'beta',
       customDomain: 'betafitness.example',
-      businessHours: 'Mon-Sun 06:00-22:00',
+      businessHours: 'Mon-Sun 06:00-23:00',
       opensAt: '06:00',
-      closesAt: '22:00',
+      closesAt: '23:00',
       timezone: 'Europe/Tirane',
     },
   });

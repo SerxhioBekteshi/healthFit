@@ -31,8 +31,11 @@ export const MembershipConfigurationPage: React.FC = () => {
     setPlanActive,
   } = useMembershipPlans();
   const { notes, saveNotes } = usePriceList();
-  const { settings: genderSettings, isLoading: settingsLoading } =
-    useGenderSettings();
+  const {
+    settings: genderSettings,
+    isLoading: settingsLoading,
+    error: settingsError,
+  } = useGenderSettings();
   const [gender, setGender] = useState<Gender>('male');
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<MembershipPlan | null>(null);
@@ -177,7 +180,13 @@ export const MembershipConfigurationPage: React.FC = () => {
         )}
       </Section>
 
-      <PriceOffersSection plans={plans} />
+      {settingsLoading ? (
+        <Skeleton className="mb-10 h-32" />
+      ) : settingsError ? (
+        <Alert className="mb-10">{settingsError.message}</Alert>
+      ) : (
+        <PriceOffersSection plans={plans} sharedPrices={sharedPrices} />
+      )}
 
       <Section
         title={t('Notes')}

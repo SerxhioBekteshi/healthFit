@@ -40,7 +40,7 @@ const emptyValues: GymFormValues = {
   country: 'AL',
   businessHours: '',
   opensAt: '06:00',
-  closesAt: '22:00',
+  closesAt: '23:00',
   timezone: 'Europe/Tirane',
   logoUrl: '',
   address: '',
@@ -183,7 +183,7 @@ export const GymFormDrawer: React.FC<GymFormDrawerProps> = ({
           <input
             id="businessHours"
             className={fieldInputClass}
-            placeholder={t('Mon-Fri 06:00-22:00')}
+            placeholder={t('Mon-Sun 06:00-23:00')}
             {...register('businessHours')}
           />
         </FormField>

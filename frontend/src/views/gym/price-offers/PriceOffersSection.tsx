@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { planLabel } from '@/components/membership-plans/planLabel';
+import { describePlan } from '@/components/membership-plans/SubscribeDialog';
 import { OfferBoard } from '@/components/price-offers/OfferBoard';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
@@ -16,14 +17,17 @@ import { Section } from '@/views/gym/membership-plans/Section';
 import type { MembershipPlan, PriceOffer } from '@gym/shared/types';
 import type { PriceOfferFormValues } from '@gym/shared/validation/price-offers';
 import { PriceOfferFormDrawer } from './PriceOfferFormDrawer';
+import { groupOfferItems, groupOfferPlans } from './planGroups';
 
 interface PriceOffersSectionProps {
   plans: MembershipPlan[];
+  sharedPrices: boolean;
 }
 
 // Limited-time prices on top of the standard price list: one plan or a whole seasonal list.
 export const PriceOffersSection: React.FC<PriceOffersSectionProps> = ({
   plans,
+  sharedPrices,
 }) => {
   const {
     offers,
@@ -41,6 +45,7 @@ export const PriceOffersSection: React.FC<PriceOffersSectionProps> = ({
 
   const saveMutation = editing ? updateOffer : createOffer;
   const planById = new Map(plans.map((plan) => [plan.id, plan]));
+  const planGroups = groupOfferPlans(plans, sharedPrices);
 
   const openDrawer = (offer: PriceOffer | null): void => {
     createOffer.reset();
@@ -66,7 +71,7 @@ export const PriceOffersSection: React.FC<PriceOffersSectionProps> = ({
     <Section
       title={t('Special offers')}
       hint={t(
-        'A lower price for some plans during a period, for example New Year or a summer price list. Members see the offer next to the regular price.'
+        'Create time-limited packages for selected plans with their own prices and included perks.'
       )}
       action={
         <Button
@@ -106,18 +111,25 @@ export const PriceOffersSection: React.FC<PriceOffersSectionProps> = ({
                 startDate={offer.startDate}
                 endDate={offer.endDate}
                 inclusions={offer.inclusions}
+                inclusionIcons={offer.inclusionIcons}
                 paletteId={offer.paletteId}
                 status={priceOfferStatusLabels[offer.status]}
                 statusTone={priceOfferStatusTone[offer.status]}
-                items={offer.items.map((item) => {
-                  const plan = planById.get(item.planId);
-                  return {
-                    id: item.planId,
-                    label: plan ? planLabel(plan) : item.planName,
-                    regularPrice: item.regularPrice,
-                    price: item.price,
-                  };
-                })}
+                items={groupOfferItems(offer.items, planGroups).map(
+                  ({ item, pairedIndex }) => {
+                    const plan = planById.get(item.planId);
+                    return {
+                      id: item.planId,
+                      label: plan
+                        ? pairedIndex === null
+                          ? planLabel(plan)
+                          : describePlan(plan)
+                        : item.planName,
+                      regularPrice: item.regularPrice,
+                      price: item.price,
+                    };
+                  }
+                )}
                 actions={
                   <>
                     <Button
@@ -172,6 +184,7 @@ export const PriceOffersSection: React.FC<PriceOffersSectionProps> = ({
         isOpen={isDrawerOpen}
         offer={editing}
         paletteAvailable={themeSettings.available}
+        sharedPrices={sharedPrices}
         plans={plans}
         isPending={saveMutation.isPending}
         serverError={saveMutation.error ? saveMutation.error.message : null}

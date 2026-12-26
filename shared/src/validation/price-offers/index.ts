@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import { isoDateSchema } from '../common';
 import { OFFER_PALETTE_IDS } from './palettes';
+import { OFFER_PERK_ICON_IDS } from './perk-icons';
 
 export { OFFER_PALETTE_IDS, OFFER_PALETTES } from './palettes';
+export { OFFER_PERK_ICON_IDS } from './perk-icons';
 
 export const MAX_OFFER_ITEMS = 60;
 
@@ -21,6 +23,10 @@ export const priceOfferFormSchema = z
           .min(1, 'Included perk cannot be empty.')
           .max(120, 'Included perk is too long.')
       )
+      .max(12, 'Too many included perks.')
+      .default([]),
+    inclusionIcons: z
+      .array(z.enum(OFFER_PERK_ICON_IDS, { error: 'Choose a perk icon.' }))
       .max(12, 'Too many included perks.')
       .default([]),
     paletteId: z
@@ -45,6 +51,15 @@ export const priceOfferFormSchema = z
     message: 'End date must be the same or after start date.',
     path: ['endDate'],
   })
+  .refine(
+    (offer) =>
+      offer.inclusionIcons.length === 0 ||
+      offer.inclusionIcons.length === offer.inclusions.length,
+    {
+      message: 'Choose one icon for each included perk.',
+      path: ['inclusionIcons'],
+    }
+  )
   .refine(
     (offer) =>
       new Set(offer.items.map((item) => item.planId)).size ===

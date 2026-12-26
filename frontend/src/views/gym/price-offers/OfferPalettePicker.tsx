@@ -22,6 +22,12 @@ export const OfferPalettePicker: React.FC<OfferPalettePickerProps> = ({
     silver_gold: t('Silver & Gold'),
     emerald_champagne: t('Emerald & Champagne'),
     sapphire_copper: t('Sapphire & Copper'),
+    silver: t('Silver'),
+    gold: t('Gold'),
+    ruby: t('Ruby'),
+    emerald: t('Emerald'),
+    sapphire: t('Sapphire'),
+    amethyst: t('Amethyst'),
   };
 
   return (
@@ -30,7 +36,7 @@ export const OfferPalettePicker: React.FC<OfferPalettePickerProps> = ({
         {t('Offer colours')}
       </legend>
       <div
-        className="grid gap-2 sm:grid-cols-3"
+        className="grid gap-2 sm:grid-cols-3 lg:grid-cols-4"
         role="radiogroup"
         aria-label={t('Offer colours')}
       >

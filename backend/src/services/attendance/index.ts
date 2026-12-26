@@ -4,6 +4,7 @@ import { gymClosureService } from '@/services/gym-closures';
 import { gymLocationService } from '@/services/gym-locations';
 import { memberCardService } from '@/services/member-cards';
 import { membershipService } from '@/services/memberships';
+import { openingHoursService } from '@/services/opening-hours';
 import { openVisitWhere } from '@/services/attendance/open';
 import type { TenantContext } from '@/tenant/context';
 import {
@@ -145,9 +146,14 @@ export const attendanceService = {
       requestedLocationId
     );
     const local = localParts(now, gym.timezone);
-    if (local.time < gym.opensAt || local.time >= gym.closesAt) {
+    const weekday = ((parseDateOnly(local.date).getUTCDay() + 6) % 7) + 1;
+    const hours = openingHoursService.dayOf(gym, weekday);
+    if (hours.opensAt === null || hours.closesAt === null) {
+      throw new ValidationError('The gym is closed today.');
+    }
+    if (local.time < hours.opensAt || local.time >= hours.closesAt) {
       throw new ValidationError(
-        `The gym is closed right now (open ${gym.opensAt}-${gym.closesAt}).`
+        `The gym is closed right now (open ${hours.opensAt}-${hours.closesAt}).`
       );
     }
 

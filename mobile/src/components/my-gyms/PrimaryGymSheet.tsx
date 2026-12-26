@@ -6,10 +6,10 @@ import { useChoosePrimaryGym, useMyGyms } from '@/hooks/my-gyms';
 import { useTranslation } from '@/i18n';
 import type { MyGyms } from '@gym/shared/types';
 
-// Asked when the member signs in with more than one gym, even when a primary was chosen before.
+// Ask only when the member has several gyms but has not chosen a primary.
 export const PrimaryGymSheet: React.FC = () => {
   const { data } = useMyGyms();
-  return data ? <PrimaryGymChoice data={data} /> : null;
+  return data?.needsPrimary ? <PrimaryGymChoice data={data} /> : null;
 };
 
 const PrimaryGymChoice: React.FC<{ data: MyGyms }> = ({ data }) => {
@@ -17,8 +17,6 @@ const PrimaryGymChoice: React.FC<{ data: MyGyms }> = ({ data }) => {
   const choose = useChoosePrimaryGym();
   const [dismissed, setDismissed] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
-  const [promptOnEntry] = useState(data.gyms.length > 1);
-
   const selected =
     picked ??
     data.gyms.find((gym) => gym.isCurrent)?.gymId ??
@@ -27,7 +25,7 @@ const PrimaryGymChoice: React.FC<{ data: MyGyms }> = ({ data }) => {
 
   return (
     <BottomSheet
-      visible={Boolean(promptOnEntry) && !dismissed}
+      visible={!dismissed && data.needsPrimary}
       title={t('Choose your primary gym')}
       description={t(
         'You are a member of several gyms. Which one do you want to show as your primary gym? You can change it any time in My subscriptions.'

@@ -2,7 +2,9 @@ import React, { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm } from 'react-hook-form';
 import { Drawer } from '@/components/ui/Drawer';
+import { Alert } from '@/components/ui/Alert';
 import { FormField, fieldInputClass } from '@/components/common/FormField';
+import { useOpeningHours } from '@/hooks/opening-hours';
 import { t } from '@/i18n';
 import {
   WEEKDAYS,
@@ -54,6 +56,7 @@ export const ClassFormDrawer: React.FC<ClassFormDrawerProps> = ({
     resolver: zodResolver(classFormSchema),
     defaultValues: emptyValues,
   });
+  const hours = useOpeningHours();
 
   useEffect(() => {
     if (isOpen) {
@@ -84,6 +87,10 @@ export const ClassFormDrawer: React.FC<ClassFormDrawerProps> = ({
       serverError={serverError}
     >
       <form className="grid gap-4" onSubmit={handleSubmit(onSubmit)}>
+        {hours.error ? <Alert>{hours.error.message}</Alert> : null}
+        <p className="text-sm text-bone/55">
+          {t('Classes must fit the gym opening hours.')}
+        </p>
         <FormField id="name" label={t('Class')} error={errors.name?.message}>
           <input
             id="name"
@@ -120,12 +127,23 @@ export const ClassFormDrawer: React.FC<ClassFormDrawerProps> = ({
               <div id="weekdays" className="flex flex-wrap gap-2">
                 {WEEKDAYS.map((day) => {
                   const selected = field.value.includes(day);
+                  const opening = hours.data?.days.find(
+                    (item) => item.weekday === day
+                  );
                   return (
                     <button
                       key={day}
                       type="button"
                       aria-pressed={selected}
                       aria-label={weekdayLabels[day]}
+                      title={
+                        opening?.opensAt === null
+                          ? t('Closed')
+                          : opening
+                            ? `${opening.opensAt}–${opening.closesAt}`
+                            : undefined
+                      }
+                      disabled={opening?.opensAt === null && !selected}
                       onClick={() =>
                         field.onChange(
                           selected
@@ -137,7 +155,7 @@ export const ClassFormDrawer: React.FC<ClassFormDrawerProps> = ({
                         selected
                           ? 'border-signal bg-signal text-ink'
                           : 'border-white/15 text-bone/70 hover:bg-white/10'
-                      }`}
+                      } disabled:cursor-not-allowed disabled:opacity-40`}
                     >
                       {weekdayShortLabels[day]}
                     </button>

@@ -4,7 +4,7 @@ import { Icon } from '@/components/ui/Icon';
 import { t } from '@/i18n';
 import { useTheme } from '@/hooks/theme';
 import { formatDay, formatMoney } from '@/utils/format';
-import type { PriceOfferPaletteId } from '@gym/shared/types';
+import type { OfferPerkIcon, PriceOfferPaletteId } from '@gym/shared/types';
 import { OFFER_PALETTES } from '@gym/shared/validation/price-offers';
 
 export interface OfferBoardItem {
@@ -21,6 +21,7 @@ interface OfferBoardProps {
   endDate: string;
   items: OfferBoardItem[];
   inclusions: string[];
+  inclusionIcons: OfferPerkIcon[];
   paletteId: PriceOfferPaletteId;
   status?: string;
   statusTone?: BadgeTone;
@@ -34,6 +35,7 @@ export const OfferBoard: React.FC<OfferBoardProps> = ({
   endDate,
   items,
   inclusions,
+  inclusionIcons,
   paletteId,
   status,
   statusTone = 'neutral',
@@ -145,7 +147,10 @@ export const OfferBoard: React.FC<OfferBoardProps> = ({
                   aria-hidden
                   className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-[var(--offer-border)] text-[var(--offer-accent)]"
                 >
-                  <Icon name="badge" className="h-3.5 w-3.5" />
+                  <Icon
+                    name={inclusionIcons[index] ?? 'badge'}
+                    className="h-3.5 w-3.5"
+                  />
                 </span>
                 {inclusion}
               </li>

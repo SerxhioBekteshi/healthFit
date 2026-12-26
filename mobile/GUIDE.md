@@ -14,7 +14,7 @@ The bottom menu has five items:
 | **Membership** | Sees the queue of memberships (active, up next, pending) and buys a plan with credit or card                                                                                   |
 | **Check-in**   | Shows the QR code reception scans, the card number, the locker, and can check out                                                                                              |
 | **Training**   | Browses the gym's workout programs (days and exercises) and the weekly class timetable                                                                                         |
-| **Profile**    | Sees name and email, opens **Balance** (top up, history), **My visits**, **Gym locations**, and the **Settings**: language, appearance (light/dark), change password, sign out |
+| **Profile**    | Sees name and email, opens **Balance** (top up, history), **My visits**, **Gym details** (photos, notes, opening hours, maps and directions), and the **Settings**: language, appearance (light/dark), change password, sign out |
 
 That is five menu items, one of which (Profile) leads to the secondary screens.
 
@@ -49,6 +49,8 @@ How web habits translate:
 1. **Node 22.13 or newer.** The current Expo SDK (58) will not run on older Node. Check with `node -v`; your project folder used Node 20.11 for the web app. Easiest way to have both: install [nvm-windows](https://github.com/coreybutler/nvm-windows), then `nvm install 22` and `nvm use 22` before working in `mobile/`. (Node 22 also runs the web app and the API fine.)
 2. **Expo Go** on your phone (App Store or Google Play). Expo Go supports the latest SDK, which is the one this project uses.
 3. Your **phone and computer on the same Wi-Fi**.
+
+Gym details uses native maps. Expo Go includes them; a standalone Android release needs a Google Maps API key configured securely for the release build (do not commit the key).
 
 ### 3.2 Every time
 

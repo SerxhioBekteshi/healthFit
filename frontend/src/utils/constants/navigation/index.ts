@@ -144,7 +144,7 @@ const clientNavigationItems: NavigationItem[] = [
     group: msg('Menu'),
   },
   {
-    label: msg('Gyms'),
+    label: msg('Gym details'),
     to: '/client/locations',
     icon: 'pin',
     group: msg('Menu'),

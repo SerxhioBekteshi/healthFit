@@ -27,6 +27,7 @@ export * from './payment-settings';
 export * from './platform-plans';
 export * from './price-lists';
 export * from './price-offers';
+export * from './opening-hours';
 export * from './products';
 export * from './signup-requests';
 export * from './staff-members';

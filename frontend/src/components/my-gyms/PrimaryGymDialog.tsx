@@ -8,21 +8,20 @@ import { useSession } from '@/hooks/session';
 import { t } from '@/i18n';
 import type { MyGyms } from '@gym/shared/types';
 
-// Asked when the member signs in with more than one gym, even when a primary was chosen before.
+// Ask only when the member has several gyms but has not chosen a primary.
 export const PrimaryGymDialog: React.FC = () => {
   const { user } = useSession();
   const isMember = user?.role === 'client' && user.gymId !== null;
   const { data } = useMyGyms(isMember);
-  return data && isMember ? <PrimaryGymChoice data={data} /> : null;
+  return data?.needsPrimary && isMember ? (
+    <PrimaryGymChoice data={data} />
+  ) : null;
 };
 
 const PrimaryGymChoice: React.FC<{ data: MyGyms }> = ({ data }) => {
   const choose = useChoosePrimaryGym();
   const [dismissed, setDismissed] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
-  const [promptOnEntry] = useState(data.gyms.length > 1);
-
-  if (!promptOnEntry) return null;
 
   const selected =
     picked ??
@@ -32,7 +31,7 @@ const PrimaryGymChoice: React.FC<{ data: MyGyms }> = ({ data }) => {
 
   return (
     <Modal
-      isOpen={!dismissed}
+      isOpen={!dismissed && data.needsPrimary}
       title={t('Choose your primary gym')}
       description={t(
         'You are a member of several gyms. Which one do you want to show as your primary gym? You can change it any time in My subscriptions.'

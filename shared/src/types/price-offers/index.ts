@@ -1,7 +1,17 @@
 // `scheduled` starts later, `ended` is over; `paused` was switched off by the owner.
 export type PriceOfferStatus = 'scheduled' | 'active' | 'ended' | 'paused';
 export type PriceOfferPaletteId =
-  'silver_gold' | 'emerald_champagne' | 'sapphire_copper';
+  | 'silver_gold'
+  | 'emerald_champagne'
+  | 'sapphire_copper'
+  | 'silver'
+  | 'gold'
+  | 'ruby'
+  | 'emerald'
+  | 'sapphire'
+  | 'amethyst';
+export type OfferPerkIcon =
+  'badge' | 'drink' | 'dumbbell' | 'key' | 'sun' | 'bag' | 'clock' | 'check';
 
 export interface PriceOfferItem {
   planId: string;
@@ -16,6 +26,7 @@ export interface PriceOffer {
   gymId: string;
   name: string;
   inclusions: string[];
+  inclusionIcons: OfferPerkIcon[];
   paletteId: PriceOfferPaletteId;
   // YYYY-MM-DD in the gym's timezone, both days included.
   startDate: string;
@@ -32,6 +43,7 @@ export interface PlanOffer {
   id: string;
   name: string;
   inclusions: string[];
+  inclusionIcons: OfferPerkIcon[];
   paletteId: PriceOfferPaletteId;
   price: number;
   startDate: string;

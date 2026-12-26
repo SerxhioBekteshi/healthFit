@@ -45,6 +45,7 @@ const offer = (
 ): PriceOfferFormValues => ({
   name: 'New Year',
   inclusions: [],
+  inclusionIcons: [],
   paletteId: 'silver_gold',
   startDate: isoDay(-3),
   endDate: isoDay(3),
@@ -110,6 +111,9 @@ describe('priceOfferService', () => {
     await expect(
       priceOfferService.create(ctxA, decorated)
     ).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(
+      priceOfferService.create(ctxA, offer({ paletteId: 'gold' }))
+    ).rejects.toBeInstanceOf(ForbiddenError);
     const subscription = await prisma.gymSubscription.create({
       data: {
         gymId: ctxA.gymId,
@@ -124,16 +128,23 @@ describe('priceOfferService', () => {
       },
     });
     const created = await priceOfferService.create(ctxA, decorated);
-    expect((await priceOf(monthlyId))?.offers[0]?.paletteId).toBe(
-      decorated.paletteId
+    const solid = await priceOfferService.create(
+      ctxA,
+      offer({ paletteId: 'gold' })
     );
+    expect(solid.paletteId).toBe('gold');
+    expect(
+      (await priceOf(monthlyId))?.offers.find((item) => item.id === created.id)
+        ?.paletteId
+    ).toBe(decorated.paletteId);
     await prisma.gymSubscription.update({
       where: { id: subscription.id },
       data: { customDomainPrice: null },
     });
-    expect((await priceOf(monthlyId))?.offers[0]?.paletteId).toBe(
-      'silver_gold'
-    );
+    expect(
+      (await priceOf(monthlyId))?.offers.find((item) => item.id === created.id)
+        ?.paletteId
+    ).toBe('silver_gold');
     await expect(
       priceOfferService.update(ctxA, created.id, decorated)
     ).rejects.toBeInstanceOf(ForbiddenError);
@@ -142,9 +153,10 @@ describe('priceOfferService', () => {
       where: { id: subscription.id },
       data: { customDomainPrice: '9.00' },
     });
-    expect((await priceOf(monthlyId))?.offers[0]?.paletteId).toBe(
-      decorated.paletteId
-    );
+    expect(
+      (await priceOf(monthlyId))?.offers.find((item) => item.id === created.id)
+        ?.paletteId
+    ).toBe(decorated.paletteId);
   });
 
   it('trims inclusions and rejects empty or excessive perks', () => {
@@ -156,6 +168,52 @@ describe('priceOfferService', () => {
     ).toEqual(['Unlimited drinks']);
     expect(valid(['  '])).toBe(false);
     expect(valid(Array(13).fill('Drink'))).toBe(false);
+    expect(
+      priceOfferFormSchema.safeParse(
+        offer({ inclusions: ['Drink', 'Locker'], inclusionIcons: ['drink'] })
+      ).success
+    ).toBe(false);
+    expect(
+      priceOfferFormSchema.safeParse(
+        offer({ inclusions: ['Drink'], inclusionIcons: ['unknown' as 'drink'] })
+      ).success
+    ).toBe(false);
+  });
+
+  it('keeps each selected icon aligned with its perk and defaults legacy offers', async () => {
+    const created = await priceOfferService.create(
+      ctxA,
+      offer({
+        inclusions: ['Unlimited drinks', 'Locker access'],
+        inclusionIcons: ['drink', 'key'],
+      })
+    );
+    expect(created.inclusionIcons).toEqual(['drink', 'key']);
+    expect((await priceOf(monthlyId))?.offers[0]?.inclusionIcons).toEqual([
+      'drink',
+      'key',
+    ]);
+    const changed = await priceOfferService.update(
+      ctxA,
+      created.id,
+      offer({ inclusions: ['Locker access'], inclusionIcons: ['key'] })
+    );
+    expect(changed.inclusionIcons).toEqual(['key']);
+    const legacy = await priceOfferService.create(
+      ctxA,
+      offer({ inclusions: ['Included perk'] })
+    );
+    await prisma.priceOffer.update({
+      where: { id: legacy.id },
+      data: { inclusionIcons: [] },
+    });
+    expect(
+      (await priceOfferService.get(ctxA, legacy.id)).inclusionIcons
+    ).toEqual(['badge']);
+    expect(
+      (await priceOf(monthlyId))?.offers.find((item) => item.id === legacy.id)
+        ?.inclusionIcons
+    ).toEqual(['badge']);
   });
 
   it("accepts premium prices but rejects nonpositive prices and another gym's plans", async () => {

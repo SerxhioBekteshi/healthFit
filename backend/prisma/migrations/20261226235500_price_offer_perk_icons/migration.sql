@@ -1,0 +1,1 @@
+ALTER TABLE "PriceOffer" ADD COLUMN "inclusionIcons" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];

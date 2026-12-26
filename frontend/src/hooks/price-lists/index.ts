@@ -34,6 +34,7 @@ export const usePriceList = () => {
   });
 
   return {
+    gymName: priceListQuery.data?.gymName ?? null,
     notes: priceListQuery.data?.notes ?? [],
     photos: priceListQuery.data?.photos ?? [],
     isLoading: priceListQuery.isLoading,

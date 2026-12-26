@@ -8,7 +8,11 @@ import { useTheme, useThemedStyles, type Theme } from '@/theme';
 import { formatDay } from '@/utils/format';
 import { describePlan } from '@/utils/memberships';
 import { planTerms } from '@/utils/labels';
-import type { MembershipPlan, PlanOffer } from '@gym/shared/types';
+import type {
+  MembershipPlan,
+  OfferPerkIcon,
+  PlanOffer,
+} from '@gym/shared/types';
 import { OFFER_PALETTES } from '@gym/shared/validation/price-offers';
 
 interface OfferPanelProps {
@@ -17,6 +21,20 @@ interface OfferPanelProps {
   disabled: boolean;
   onSelect: (plan: MembershipPlan, price: number) => void;
 }
+
+const perkIcons: Record<
+  OfferPerkIcon,
+  React.ComponentProps<typeof Ionicons>['name']
+> = {
+  badge: 'ribbon-outline',
+  drink: 'cafe-outline',
+  dumbbell: 'barbell-outline',
+  key: 'key-outline',
+  sun: 'sunny-outline',
+  bag: 'bag-outline',
+  clock: 'time-outline',
+  check: 'checkmark-circle-outline',
+};
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
@@ -165,7 +183,11 @@ export const OfferPanel: React.FC<OfferPanelProps> = ({
           </Text>
           {offer.inclusions.map((inclusion, index) => (
             <View key={index} style={styles.inclusion}>
-              <Ionicons name="gift-outline" size={18} color={palette.accent} />
+              <Ionicons
+                name={perkIcons[offer.inclusionIcons[index] ?? 'badge']}
+                size={18}
+                color={palette.accent}
+              />
               <Text style={[styles.inclusionText, { color: palette.text }]}>
                 {inclusion}
               </Text>

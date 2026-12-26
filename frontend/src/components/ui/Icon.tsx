@@ -9,6 +9,7 @@ export type IconName =
   | 'receipt'
   | 'tag'
   | 'badge'
+  | 'drink'
   | 'scan'
   | 'dumbbell'
   | 'bag'
@@ -92,6 +93,12 @@ const PATHS: Record<IconName, React.ReactNode> = {
       <rect x="4" y="3" width="16" height="18" rx="2.5" />
       <circle cx="12" cy="10" r="2.6" />
       <path d="M8 17c.8-2 2.3-3 4-3s3.2 1 4 3" />
+    </>
+  ),
+  drink: (
+    <>
+      <path d="M4 4h16l-1.5 9a6.6 6.6 0 0 1-13 0z" />
+      <path d="M8 21h8M12 18v3M7 10h10" />
     </>
   ),
   scan: (
