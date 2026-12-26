@@ -1,0 +1,1 @@
+ALTER TABLE "PriceOffer" ADD COLUMN "inclusions" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];

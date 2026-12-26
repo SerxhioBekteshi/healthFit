@@ -29,7 +29,10 @@ const NavLeaf: React.FC<ItemProps> = ({
   collapsed,
   onNavigate,
 }) => {
-  const active = isActive(pathname, item.to);
+  const active =
+    isActive(pathname, item.to) ||
+    (collapsed &&
+      (item.children?.some((child) => isActive(pathname, child.to)) ?? false));
   return (
     <Link
       to={item.to}
@@ -70,7 +73,7 @@ const NavSubmenu: React.FC<Omit<ItemProps, 'collapsed'>> = ({
 }) => {
   const children = item.children ?? [];
   const childActive = children.some((child) => child.to === pathname);
-  const [open, setOpen] = useState(childActive);
+  const [open, setOpen] = useState(true);
   const expanded = open || childActive;
 
   return (

@@ -31,12 +31,16 @@ export const MembershipConfigurationPage: React.FC = () => {
     setPlanActive,
   } = useMembershipPlans();
   const { notes, saveNotes } = usePriceList();
-  const { settings: genderSettings } = useGenderSettings();
+  const { settings: genderSettings, isLoading: settingsLoading } =
+    useGenderSettings();
   const [gender, setGender] = useState<Gender>('male');
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<MembershipPlan | null>(null);
 
-  const genderPlans = plans.filter((plan) => plan.gender === gender);
+  const sharedPrices = genderSettings.samePricesForGenders;
+  const gridGender = sharedPrices ? 'male' : gender;
+  const genderPlans = plans.filter((plan) => plan.gender === gridGender);
+  const extraPlans = sharedPrices ? plans : genderPlans;
   const saveMutation = editing ? updatePlan : createPlan;
 
   const openDrawer = (plan: MembershipPlan | null): void => {
@@ -68,63 +72,64 @@ export const MembershipConfigurationPage: React.FC = () => {
         eyebrow={t('Membership')}
         title={t('Membership')}
         accent={t('configuration')}
-        description={t(
-          'Set the standard price list your members see: a price for every weekly frequency and term, per gender.'
-        )}
+        description={
+          sharedPrices
+            ? t(
+                'Set the standard price list your members see: one price for every weekly frequency and term, for both men and women.'
+              )
+            : t(
+                'Set the standard price list your members see: a price for every weekly frequency and term, per gender.'
+              )
+        }
       />
 
-      <div className="mb-6">
-        <Segmented
-          label={t('Prices for')}
-          value={gender}
-          onChange={setGender}
-          options={genders.map((value) => ({
-            value,
-            label: genderLabels[value],
-          }))}
-        />
-      </div>
+      {!sharedPrices && !settingsLoading ? (
+        <div className="mb-6">
+          <Segmented
+            label={t('Prices for')}
+            value={gender}
+            onChange={setGender}
+            options={genders.map((value) => ({
+              value,
+              label: genderLabels[value],
+            }))}
+          />
+        </div>
+      ) : null}
 
       {error ? <Alert className="mb-4">{error.message}</Alert> : null}
       {setPlanActive.error ? (
         <Alert className="mb-4">{setPlanActive.error.message}</Alert>
       ) : null}
 
-      <Section
-        title={t('Standard subscriptions - {{gender}}', {
-          gender: genderLabels[gender],
-        })}
-        hint={
-          genderSettings.samePricesForGenders
-            ? t(
-                'Fill the cells you sell. Saved prices apply to both men and women, since your gym keeps them the same.'
-              )
-            : t(
-                'Fill the cells you sell. Longer terms show how much members save against the monthly price.'
-              )
-        }
-      >
-        {isLoading ? (
+      <section className="mb-10">
+        {isLoading || settingsLoading ? (
           <Skeleton className="h-72" />
         ) : (
           <PriceMatrixEditor
-            key={gender}
+            key={gridGender}
             plans={genderPlans}
             isSaving={savePriceGrid.isPending}
             error={savePriceGrid.error?.message ?? null}
             onSave={async (cells) => {
-              await savePriceGrid.mutateAsync({ gender, cells });
+              await savePriceGrid.mutateAsync({ gender: gridGender, cells });
             }}
           />
         )}
-      </Section>
+      </section>
 
       <Section
         title={t('Passes and extras')}
-        hint={t(
-          'Daily pass, visit packs and personal training for {{gender}}.',
-          { gender: genderLabels[gender].toLowerCase() }
-        )}
+        hint={
+          sharedPrices
+            ? t(
+                'Daily passes, visit packs and personal training. Changes apply to new memberships only.'
+              )
+            : t(
+                'Daily pass, visit packs and personal training for {{gender}}.',
+                { gender: genderLabels[gender].toLowerCase() }
+              )
+        }
         action={
           <Button
             variant="secondary"
@@ -135,10 +140,11 @@ export const MembershipConfigurationPage: React.FC = () => {
           </Button>
         }
       >
-        {genderPlans.some((plan) => !isTermPlan(plan)) ? (
+        {extraPlans.some((plan) => !isTermPlan(plan)) ? (
           <ExtraPlans
             title=""
-            plans={genderPlans}
+            plans={extraPlans}
+            showGender={sharedPrices}
             renderAction={(plan) => (
               <div className="flex gap-1.5">
                 <Button
@@ -201,7 +207,7 @@ export const MembershipConfigurationPage: React.FC = () => {
       <ExtraPlanFormDrawer
         isOpen={isDrawerOpen}
         plan={editing}
-        defaultGender={gender}
+        defaultGender={gridGender}
         isPending={saveMutation.isPending}
         serverError={saveMutation.error ? saveMutation.error.message : null}
         onSubmit={onSubmitExtra}

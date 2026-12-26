@@ -4,6 +4,7 @@ import { bearer } from 'better-auth/plugins';
 import { env } from '@/config/env';
 import { prisma } from '@/db/client';
 import { isTrustedWebOrigin } from '@/tenant/origins';
+import { myGymService } from '@/services/my-gyms';
 
 export const auth = betterAuth({
   baseURL: env.authUrl,
@@ -39,4 +40,18 @@ export const auth = betterAuth({
   },
   // Web uses the session cookie; mobile reads `set-auth-token` and sends `Authorization: Bearer`.
   plugins: [bearer()],
+  databaseHooks: {
+    session: {
+      create: {
+        // A member with several gyms starts in their primary one. Never blocks the sign-in.
+        before: async (session) => {
+          try {
+            await myGymService.activatePrimary(prisma, session.userId);
+          } catch (error) {
+            console.warn('[auth] could not select the primary gym', error);
+          }
+        },
+      },
+    },
+  },
 });

@@ -4,15 +4,18 @@ import type {
   PriceOffer as OfferRow,
   PriceOfferItem as ItemRow,
 } from '@prisma/client';
-import { NotFoundError, ValidationError } from '@/errors';
+import { ForbiddenError, NotFoundError, ValidationError } from '@/errors';
+import { gymThemeService } from '@/services/gym-themes';
 import type { TenantContext } from '@/tenant/context';
 import { formatDateOnly, localParts, parseDateOnly } from '@/utils/dates';
 import type {
   PlanOffer,
   PriceOffer,
+  PriceOfferPaletteId,
   PriceOfferStatus,
 } from '@gym/shared/types';
 import type { PriceOfferFormValues } from '@gym/shared/validation/price-offers';
+import { OFFER_PALETTE_IDS } from '@gym/shared/validation/price-offers';
 
 type OfferWithItems = OfferRow & { items: (ItemRow & { plan: PlanRow })[] };
 
@@ -29,10 +32,37 @@ const statusOf = (row: OfferRow, today: string): PriceOfferStatus => {
   return formatDateOnly(row.startDate) > today ? 'scheduled' : 'active';
 };
 
-const toDto = (row: OfferWithItems, today: string): PriceOffer => ({
+const effectivePalette = (
+  paletteId: string,
+  available: boolean
+): PriceOfferPaletteId =>
+  available && (OFFER_PALETTE_IDS as readonly string[]).includes(paletteId)
+    ? (paletteId as PriceOfferPaletteId)
+    : 'silver_gold';
+
+const assertPaletteAvailable = async (
+  ctx: TenantContext,
+  paletteId: PriceOfferPaletteId
+): Promise<boolean> => {
+  const available = (await gymThemeService.get(ctx)).available;
+  if (paletteId !== 'silver_gold' && !available) {
+    throw new ForbiddenError(
+      'Offer palettes require the custom domain add-on.'
+    );
+  }
+  return available;
+};
+
+const toDto = (
+  row: OfferWithItems,
+  today: string,
+  available: boolean
+): PriceOffer => ({
   id: row.id,
   gymId: row.gymId,
   name: row.name,
+  inclusions: row.inclusions,
+  paletteId: effectivePalette(row.paletteId, available),
   startDate: formatDateOnly(row.startDate),
   endDate: formatDateOnly(row.endDate),
   isActive: row.isActive,
@@ -47,8 +77,7 @@ const toDto = (row: OfferWithItems, today: string): PriceOffer => ({
   updatedAt: row.updatedAt.toISOString(),
 });
 
-// Offers can only lower a price; a plan whose regular price fell below the offer ignores it.
-const assertLower = (
+const assertPlans = (
   plans: Map<string, PlanRow>,
   items: PriceOfferFormValues['items']
 ): void => {
@@ -57,10 +86,8 @@ const assertLower = (
     if (!plan) {
       throw new NotFoundError('Membership plan not found.');
     }
-    if (item.price >= plan.price.toNumber()) {
-      throw new ValidationError(
-        'The offer price must be lower than the regular price.'
-      );
+    if (item.price <= 0) {
+      throw new ValidationError('Offer price must be greater than 0.');
     }
   }
 };
@@ -89,26 +116,30 @@ const itemRows = (
 
 export const priceOfferService = {
   async list(ctx: TenantContext): Promise<PriceOffer[]> {
-    const [rows, today] = await Promise.all([
+    const [rows, today, theme] = await Promise.all([
       ctx.db.priceOffer.findMany({
         include: withItems,
         orderBy: [{ startDate: 'desc' }, { createdAt: 'desc' }],
       }),
       gymToday(ctx),
+      gymThemeService.get(ctx),
     ]);
-    return rows.map((row) => toDto(row, today));
+    return rows.map((row) => toDto(row, today, theme.available));
   },
 
   async create(
     ctx: TenantContext,
     input: PriceOfferFormValues
   ): Promise<PriceOffer> {
-    assertLower(await requirePlans(ctx, input.items), input.items);
+    await assertPaletteAvailable(ctx, input.paletteId);
+    assertPlans(await requirePlans(ctx, input.items), input.items);
     const id = await ctx.db.$transaction(async (tx) => {
       const offer = await tx.priceOffer.create({
         data: {
           gymId: ctx.gymId,
           name: input.name,
+          inclusions: input.inclusions,
+          paletteId: input.paletteId,
           startDate: parseDateOnly(input.startDate),
           endDate: parseDateOnly(input.endDate),
         },
@@ -126,12 +157,15 @@ export const priceOfferService = {
     id: string,
     input: PriceOfferFormValues
   ): Promise<PriceOffer> {
-    assertLower(await requirePlans(ctx, input.items), input.items);
+    const paletteAvailable = await assertPaletteAvailable(ctx, input.paletteId);
+    assertPlans(await requirePlans(ctx, input.items), input.items);
     await ctx.db.$transaction(async (tx) => {
       const result = await tx.priceOffer.updateMany({
         where: { id },
         data: {
           name: input.name,
+          inclusions: input.inclusions,
+          ...(paletteAvailable ? { paletteId: input.paletteId } : {}),
           startDate: parseDateOnly(input.startDate),
           endDate: parseDateOnly(input.endDate),
         },
@@ -178,56 +212,85 @@ export const priceOfferService = {
     if (!row) {
       throw new NotFoundError('Offer not found.');
     }
-    return toDto(row, await gymToday(ctx));
+    const [today, theme] = await Promise.all([
+      gymToday(ctx),
+      gymThemeService.get(ctx),
+    ]);
+    return toDto(row, today, theme.available);
   },
 
-  // Lowest valid offer per plan today; the server alone decides what a purchase costs.
-  async currentByPlan(
-    ctx: TenantContext
-  ): Promise<Map<string, { offer: OfferRow; price: Prisma.Decimal }>> {
+  async currentItems(ctx: TenantContext) {
     const day = parseDateOnly(await gymToday(ctx));
-    const items = await ctx.db.priceOfferItem.findMany({
+    return ctx.db.priceOfferItem.findMany({
       where: {
+        plan: { isActive: true },
         offer: {
           isActive: true,
           startDate: { lte: day },
           endDate: { gte: day },
         },
       },
-      include: { offer: true, plan: true },
+      include: { offer: true },
     });
-    const best = new Map<string, { offer: OfferRow; price: Prisma.Decimal }>();
+  },
+
+  async offersByPlan(ctx: TenantContext): Promise<Map<string, PlanOffer[]>> {
+    const [items, theme] = await Promise.all([
+      priceOfferService.currentItems(ctx),
+      gymThemeService.get(ctx),
+    ]);
+    const byPlan = new Map<string, PlanOffer[]>();
     for (const item of items) {
-      const current = best.get(item.planId);
-      if (
-        item.price.lessThan(item.plan.price) &&
-        (!current || item.price.lessThan(current.price))
-      ) {
-        best.set(item.planId, { offer: item.offer, price: item.price });
-      }
+      const offer = item.offer;
+      const group = byPlan.get(item.planId) ?? [];
+      group.push({
+        id: offer.id,
+        name: offer.name,
+        inclusions: offer.inclusions,
+        paletteId: effectivePalette(offer.paletteId, theme.available),
+        price: item.price.toNumber(),
+        startDate: formatDateOnly(offer.startDate),
+        endDate: formatDateOnly(offer.endDate),
+      });
+      byPlan.set(item.planId, group);
     }
-    return best;
+    for (const offers of byPlan.values()) {
+      offers.sort((a, b) => a.endDate.localeCompare(b.endDate));
+    }
+    return byPlan;
   },
 
-  async offersByPlan(ctx: TenantContext): Promise<Map<string, PlanOffer>> {
-    const current = await priceOfferService.currentByPlan(ctx);
-    return new Map(
-      [...current].map(([planId, { offer, price }]) => [
-        planId,
-        {
-          id: offer.id,
-          name: offer.name,
-          price: price.toNumber(),
-          startDate: formatDateOnly(offer.startDate),
-          endDate: formatDateOnly(offer.endDate),
+  // Only an explicitly chosen, still-valid package changes the plan's price.
+  async resolveForPurchase(
+    ctx: TenantContext,
+    plan: PlanRow,
+    offerId?: string
+  ): Promise<{
+    price: Prisma.Decimal;
+    offer: Pick<OfferRow, 'name' | 'inclusions'> | null;
+  }> {
+    if (!offerId) return { price: plan.price, offer: null };
+    const day = parseDateOnly(await gymToday(ctx));
+    const item = await ctx.db.priceOfferItem.findFirst({
+      where: {
+        offerId,
+        planId: plan.id,
+        offer: {
+          isActive: true,
+          startDate: { lte: day },
+          endDate: { gte: day },
         },
-      ])
-    );
-  },
-
-  // What a member pays for the plan right now.
-  async priceFor(ctx: TenantContext, plan: PlanRow): Promise<Prisma.Decimal> {
-    const current = await priceOfferService.currentByPlan(ctx);
-    return current.get(plan.id)?.price ?? plan.price;
+      },
+      include: { offer: true },
+    });
+    if (!item) {
+      throw new NotFoundError(
+        'Offer not found or no longer available for this plan.'
+      );
+    }
+    return {
+      price: item.price,
+      offer: { name: item.offer.name, inclusions: item.offer.inclusions },
+    };
   },
 };

@@ -50,7 +50,7 @@ export function FilterSelect<T extends string>({
       <ListboxOptions
         anchor="bottom start"
         transition
-        className="app-shell z-50 min-w-[10rem] origin-top rounded-xl border border-white/10 bg-graphite p-1.5 text-bone shadow-[0_20px_50px_var(--shadow)] [--anchor-gap:6px] transition duration-150 ease-out focus:outline-none data-[closed]:scale-95 data-[closed]:opacity-0"
+        className="app-shell z-50 max-h-72 min-w-[10rem] origin-top overflow-y-auto rounded-xl border border-white/10 bg-graphite p-1.5 text-bone shadow-[0_20px_50px_var(--shadow)] [--anchor-gap:6px] transition duration-150 ease-out focus:outline-none data-[closed]:scale-95 data-[closed]:opacity-0"
       >
         {options.map((option) => (
           <ListboxOption

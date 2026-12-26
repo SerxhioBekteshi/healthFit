@@ -20,6 +20,7 @@ export * from './lockers';
 export * from './member-cards';
 export * from './membership-plans';
 export * from './memberships';
+export * from './my-gyms';
 export * from './payments';
 export * from './payment-challenges';
 export * from './payment-settings';

@@ -5,8 +5,7 @@ import { Text } from '@/components/ui/Text';
 import { useMoney } from '@/hooks/money';
 import { useTranslation } from '@/i18n';
 import { useThemedStyles, type Theme } from '@/theme';
-import { formatDay } from '@/utils/format';
-import { describePlan, planPrice } from '@/utils/memberships';
+import { describePlan } from '@/utils/memberships';
 import type { MembershipPlan } from '@gym/shared/types';
 
 interface PlanOptionProps {
@@ -39,11 +38,10 @@ const createStyles = (theme: Theme) =>
       gap: theme.spacing.sm,
     },
     prices: { alignItems: 'flex-end' },
-    strike: { textDecorationLine: 'line-through' },
     disabled: { opacity: 0.5 },
   });
 
-// One plan the member can buy, with its price, saving and any special offer.
+// The standard plan stays available separately from optional packages.
 export const PlanOption: React.FC<PlanOptionProps> = ({
   plan,
   title,
@@ -72,22 +70,9 @@ export const PlanOption: React.FC<PlanOptionProps> = ({
             />
           ) : null}
         </View>
-        {plan.offer ? (
-          <Text variant="caption" tone="accent">
-            {t('{{name}} until {{date}}', {
-              name: plan.offer.name,
-              date: formatDay(plan.offer.endDate),
-            })}
-          </Text>
-        ) : null}
       </View>
       <View style={styles.prices}>
-        <Text variant="heading">{formatMoney(planPrice(plan))}</Text>
-        {plan.offer ? (
-          <Text variant="caption" tone="subtle" style={styles.strike}>
-            {formatMoney(plan.price)}
-          </Text>
-        ) : null}
+        <Text variant="heading">{formatMoney(plan.price)}</Text>
       </View>
     </Pressable>
   );

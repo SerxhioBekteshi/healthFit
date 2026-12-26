@@ -10,23 +10,25 @@ import { usePaymentChallenge } from '@/hooks/payment-challenges';
 import { usePaymentSettings } from '@/hooks/payment-settings';
 import { useTranslation } from '@/i18n';
 import { formatDay } from '@/utils/format';
-import { describePlan, nextStart, planPrice } from '@/utils/memberships';
-import type { CardSummary, MembershipPlan } from '@gym/shared/types';
+import { describePlan, nextStart } from '@/utils/memberships';
+import type { CardSummary, MembershipChoice } from '@gym/shared/types';
 import type { SubscribeMembershipValues } from '@gym/shared/validation/memberships';
 
 type SubscribeMethod = SubscribeMembershipValues['paymentMethod'];
 
 interface SubscribeSheetProps {
   // The plan the member tapped; null keeps the sheet closed.
-  plan: MembershipPlan | null;
+  selection: MembershipChoice | null;
   onClose: () => void;
 }
 
 // Buying a plan with credit or card. Cash is only taken by the gym staff.
 export const SubscribeSheet: React.FC<SubscribeSheetProps> = ({
-  plan,
+  selection,
   onClose,
 }) => {
+  const plan = selection?.plan ?? null;
+  const offer = selection?.offer ?? null;
   const { t } = useTranslation();
   const formatMoney = useMoney();
   const balance = useClientDashboard().data?.balance ?? 0;
@@ -38,7 +40,7 @@ export const SubscribeSheet: React.FC<SubscribeSheetProps> = ({
   const [card, setCard] = useState<CardSummary | null>(null);
   const [cardAttempted, setCardAttempted] = useState(false);
 
-  const price = plan ? planPrice(plan) : 0;
+  const price = offer?.price ?? plan?.price ?? 0;
   const canPayWithBalance = balance >= price;
   const start = nextStart(memberships);
   // The gym decides which of the two ways are open.
@@ -75,6 +77,7 @@ export const SubscribeSheet: React.FC<SubscribeSheetProps> = ({
       if (method === 'balance') {
         await subscribe.mutateAsync({
           planId: plan.id,
+          ...(offer ? { offerId: offer.id } : {}),
           paymentMethod: 'balance',
         });
         close();
@@ -87,7 +90,12 @@ export const SubscribeSheet: React.FC<SubscribeSheetProps> = ({
       // The server only charges the card after the one-time code is verified.
       await payment.start.mutateAsync({
         kind: 'membership',
-        subscription: { planId: plan.id, paymentMethod: 'card', card },
+        subscription: {
+          planId: plan.id,
+          ...(offer ? { offerId: offer.id } : {}),
+          paymentMethod: 'card',
+          card,
+        },
       });
     } catch {
       // The failure is already shown as a toast and below as a banner.
@@ -107,8 +115,8 @@ export const SubscribeSheet: React.FC<SubscribeSheetProps> = ({
 
   return (
     <PaymentSheet
-      visible={plan !== null}
-      title={plan ? describePlan(plan) : t('Subscribe')}
+      visible={selection !== null}
+      title={offer?.name ?? (plan ? describePlan(plan) : t('Subscribe'))}
       description={t('Total {{amount}}. Choose how to pay.', {
         amount: formatMoney(price),
       })}
@@ -127,19 +135,15 @@ export const SubscribeSheet: React.FC<SubscribeSheetProps> = ({
       onClose={close}
     >
       {error ? <Banner tone="danger" message={error} /> : null}
-      {plan?.offer ? (
+      {offer ? (
         <Banner
           tone="success"
           icon="pricetag"
-          message={t(
-            '{{name}}: {{price}} instead of {{regular}}, until {{date}}.',
-            {
-              name: plan.offer.name,
-              price: formatMoney(plan.offer.price),
-              regular: formatMoney(plan.price),
-              date: formatDay(plan.offer.endDate),
-            }
-          )}
+          message={t('{{name}} package · {{price}} · valid until {{date}}.', {
+            name: offer.name,
+            price: formatMoney(offer.price),
+            date: formatDay(offer.endDate),
+          })}
         />
       ) : null}
       <Banner

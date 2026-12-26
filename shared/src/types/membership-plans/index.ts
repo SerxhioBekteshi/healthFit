@@ -20,9 +20,14 @@ export interface MembershipPlan {
   // Check-ins allowed per week; 0 means no weekly cap.
   weeklyVisits: number;
   price: number;
-  // Limited-time price in force today, if any; it is what a purchase costs. `price` stays the regular one.
-  offer: PlanOffer | null;
+  // Optional packages for this plan. The regular price remains available separately.
+  offers: PlanOffer[];
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface MembershipChoice {
+  plan: MembershipPlan;
+  offer: PlanOffer | null;
 }

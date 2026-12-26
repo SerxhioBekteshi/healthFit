@@ -20,6 +20,7 @@ export const authService = {
       ownsUnauthorized: true,
     });
     const token = headers.get('set-auth-token') ?? body?.token;
+    console.log('Sign-in token:', token);
     if (!token) {
       throw new ApiError(t('Sign-in failed. Please try again.'), 500);
     }

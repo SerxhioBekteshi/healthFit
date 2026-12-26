@@ -16,4 +16,5 @@ Design and domain rules are in `ARCHITECTURE.md`; per-folder rules are in `.gith
 - Any new or changed endpoint updates `mobile/API_CONTRACT.md`.
 - Every user-facing text in the signed-in app and login uses `t('English text')` from `@/i18n` and is added to the `sq`, `it`, `de`, `el` dictionaries (`npm run i18n:check` must pass); the landing page stays English only.
 - Keep changes small and focused; comment only what the code cannot say.
+- Never send real emails: the app must not email anyone (verification codes, invites) while developing or testing, and no command, script or request you run may trigger a real send (use only the dev code `111111`). Real sending stays off unless `MAIL_ENABLED=true` in `backend/.env`; do not enable it, add mail-sending code paths that bypass `sendMail`, or hit sign-up/invite endpoints with real-looking addresses.
 - Before finishing: `npm run type-check` and `npm run lint` from the repo root.

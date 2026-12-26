@@ -16,6 +16,7 @@ export const createMembershipSchema = z
   .object({
     clientId: z.string().min(1, 'Client is required.'),
     planId: z.string().min(1, 'Plan is required.'),
+    offerId: z.string().min(1, 'Offer is required.').optional(),
     startDate: isoDateSchema,
     paymentMethod: staffPaymentSchema,
     card: cardSummarySchema.optional(),
@@ -40,6 +41,7 @@ export const renewMembershipSchema = z
 export const subscribeMembershipSchema = z
   .object({
     planId: z.string().min(1, 'Plan is required.'),
+    offerId: z.string().min(1, 'Offer is required.').optional(),
     paymentMethod: z.enum(['balance', 'card'], {
       error: 'Select a valid payment method.',
     }),

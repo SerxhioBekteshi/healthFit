@@ -157,8 +157,8 @@ model Gym {
   cardsEnabled           Boolean            @default(false)
   lockersUseCard         Boolean            @default(false)
   // Membership prices and locker numbers can each be kept the same for men and women.
-  samePricesForGenders   Boolean            @default(false)
-  sameLockersForGenders  Boolean            @default(false)
+  samePricesForGenders   Boolean            @default(true)
+  sameLockersForGenders  Boolean            @default(true)
   // Permanent code behind the gym's join link and QR: anyone who opens it can sign up as a member.
   // The owner can replace it if it leaks.
   joinCode               String             @unique @default(uuid())
@@ -307,7 +307,8 @@ model User {
   emailVerified Boolean  @default(false)
   image         String?
   role          UserRole @default(client)
-  // null for super_admin, and for a community member who has not picked a gym yet
+  // The gym the user is currently in: null for super_admin and for a community member who has not
+  // picked a gym yet. A client with several gyms switches it (`my-gyms`).
   gymId         String?
   // Collected at self sign-up; copied to the client profile when the member joins a gym.
   phone         String   @default("")
@@ -320,7 +321,7 @@ model User {
   gym      Gym?      @relation(fields: [gymId], references: [id], onDelete: SetNull)
   sessions Session[]
   accounts Account[]
-  client   Client?
+  clients  Client[]
 
   @@index([gymId])
 }
@@ -378,13 +379,16 @@ model Verification {
 model Client {
   id        String   @id @default(cuid())
   gymId     String
-  userId    String?  @unique
+  // One login can be a member of several gyms: one Client row per gym.
+  userId    String?
   fullName  String
   email     String
   phone     String   @default("")
   // null for members created before gender was collected; they cannot self-subscribe until set.
   gender    Gender?
   isActive  Boolean  @default(true)
+  // The member's own order of their gyms: 1 = primary, 2 = secondary, ...; null until they rank them.
+  priority  Int?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -398,6 +402,7 @@ model Client {
   memberCards         MemberCard[]
 
   @@unique([gymId, email])
+  @@unique([userId, gymId])
   @@index([gymId])
 }
 
@@ -557,14 +562,16 @@ model MembershipPlan {
 // A limited-time price for some plans, e.g. "New Year's Eve" or a seasonal price list. While it is
 // valid (inclusive gym-local dates) its item prices replace the regular price of those plans.
 model PriceOffer {
-  id        String   @id @default(cuid())
-  gymId     String
-  name      String
-  startDate DateTime
-  endDate   DateTime
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id         String   @id @default(cuid())
+  gymId      String
+  name       String
+  inclusions String[] @default([])
+  paletteId  String   @default("silver_gold")
+  startDate  DateTime
+  endDate    DateTime
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   gym   Gym              @relation(fields: [gymId], references: [id], onDelete: Cascade)
   items PriceOfferItem[]
@@ -637,6 +644,8 @@ model Membership {
   clientId         String
   planId           String
   planName         String
+  offerName        String?
+  offerInclusions  String[]           @default([])
   planType         MembershipPlanType
   // Snapshot of the plan's weekly cap at purchase time; 0 means no cap.
   weeklyVisits     Int                @default(0)

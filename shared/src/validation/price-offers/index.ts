@@ -1,5 +1,8 @@
 import { z } from 'zod';
 import { isoDateSchema } from '../common';
+import { OFFER_PALETTE_IDS } from './palettes';
+
+export { OFFER_PALETTE_IDS, OFFER_PALETTES } from './palettes';
 
 export const MAX_OFFER_ITEMS = 60;
 
@@ -10,6 +13,19 @@ export const priceOfferFormSchema = z
       .trim()
       .min(1, 'Offer name is required.')
       .max(80, 'Offer name is too long.'),
+    inclusions: z
+      .array(
+        z
+          .string()
+          .trim()
+          .min(1, 'Included perk cannot be empty.')
+          .max(120, 'Included perk is too long.')
+      )
+      .max(12, 'Too many included perks.')
+      .default([]),
+    paletteId: z
+      .enum(OFFER_PALETTE_IDS, { error: 'Choose an offer palette.' })
+      .default('silver_gold'),
     startDate: isoDateSchema,
     endDate: isoDateSchema,
     items: z

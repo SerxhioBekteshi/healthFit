@@ -45,9 +45,6 @@ export const ExtraPlans: React.FC<ExtraPlansProps> = ({
               <p className="flex flex-wrap items-center gap-2 font-semibold text-bone">
                 {plan.name}
                 {plan.isActive ? null : <Badge>{t('Hidden')}</Badge>}
-                {plan.offer ? (
-                  <Badge tone="success">{plan.offer.name}</Badge>
-                ) : null}
               </p>
               <p className="mt-1 text-xs text-bone/50">
                 {planTypeLabels[plan.type]}

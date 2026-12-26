@@ -606,14 +606,17 @@ const seedAlpha = async () => {
 
   // Changing-room lockers (locked with a key) at the first location.
   await prisma.locker.createMany({
-    data: Array.from({ length: 20 }, (_, index) => ({
-      gymId: gym.id,
-      locationId: locations[0],
-      number: String(index + 1),
-    })),
+    data: (['male', 'female'] as const).flatMap((gender) =>
+      Array.from({ length: 20 }, (_, index) => ({
+        gymId: gym.id,
+        locationId: locations[0],
+        gender,
+        number: String(index + 1),
+      }))
+    ),
   });
   const locker7 = await prisma.locker.findFirstOrThrow({
-    where: { gymId: gym.id, number: '7' },
+    where: { gymId: gym.id, gender: 'male', number: '7' },
   });
 
   // Main demo client: active monthly membership, balance, history. No check-in today.

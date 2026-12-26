@@ -135,6 +135,20 @@ const call = async <T>(
     path: `${API_PREFIX}${path}`,
     ...options,
   });
+  // Every answer of our API is `{ data }`. Anything else means the app is talking to another server
+  // (for example the Expo bundler on a wrong EXPO_PUBLIC_API_URL).
+  if (typeof body !== 'object' || body === null || !('data' in body)) {
+    // In development, say what came back and from where, to spot a wrong EXPO_PUBLIC_API_URL.
+    const detail = __DEV__
+      ? ` (${method} ${API_ORIGIN}${API_PREFIX}${path} answered: ${JSON.stringify(body)?.slice(0, 120)})`
+      : '';
+    throw new ApiError(
+      `${t(
+        'The server answered in an unexpected way. Check that the app points to the gym server.'
+      )}${detail}`,
+      502
+    );
+  }
   return body.data;
 };
 

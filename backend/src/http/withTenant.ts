@@ -2,10 +2,12 @@ import type { Request, RequestHandler } from 'express';
 import type { ZodType } from 'zod';
 import {
   publicContext,
+  requireClientMember,
   requireCommunityMember,
   requirePlatform,
   requireTenant,
   type CommunityContext,
+  type MemberContext,
   type PlatformContext,
   type PublicContext,
   type TenantContext,
@@ -66,6 +68,21 @@ export const withCommunity =
   ): RequestHandler =>
   async (req, res) => {
     const ctx = await requireCommunityMember(req);
+    const result = await handler(ctx, req, req.params as Params);
+    res.status(result.status).json(result.body);
+  };
+
+// A client managing their own gyms (see MemberContext).
+export const withMember =
+  (
+    handler: (
+      ctx: MemberContext,
+      req: Request,
+      params: Params
+    ) => Promise<ApiResult>
+  ): RequestHandler =>
+  async (req, res) => {
+    const ctx = await requireClientMember(req);
     const result = await handler(ctx, req, req.params as Params);
     res.status(result.status).json(result.body);
   };

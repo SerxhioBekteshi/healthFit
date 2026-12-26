@@ -35,8 +35,8 @@ export const isUndeliverable = (address: string): boolean => {
   );
 };
 
-// Sends through SMTP when SMTP_HOST is set. Without it development only logs the mail (tests stay
-// silent) and production fails loudly instead of pretending a message went out.
+// Sends through SMTP only when MAIL_ENABLED=true and SMTP_HOST is set. Otherwise development only logs
+// the mail (tests stay silent) and production fails loudly instead of pretending a message went out.
 export const sendMail = async (mail: Mail): Promise<void> => {
   if (isUndeliverable(mail.to)) {
     if (env.nodeEnv !== 'test') {
@@ -46,7 +46,7 @@ export const sendMail = async (mail: Mail): Promise<void> => {
     }
     return;
   }
-  if (env.mail.host) {
+  if (env.mail.enabled && env.mail.host) {
     await smtp().sendMail({ from: env.mail.from, ...mail });
     return;
   }
@@ -59,7 +59,7 @@ export const sendMail = async (mail: Mail): Promise<void> => {
   }
   if (env.nodeEnv !== 'test') {
     console.info(
-      `[mail] NOT SENT (set SMTP_HOST in backend/.env to send real email) to ${mail.to}: ${mail.subject}\n${mail.text}`
+      `[mail] NOT SENT (email sending is off; set MAIL_ENABLED=true and SMTP_HOST in backend/.env to send) to ${mail.to}: ${mail.subject}\n${mail.text}`
     );
   }
 };

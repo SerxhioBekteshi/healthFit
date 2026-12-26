@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useFieldArray, useForm } from 'react-hook-form';
+import type { z } from 'zod';
 import { FormField, fieldInputClass } from '@/components/common/FormField';
 import { planLabel } from '@/components/membership-plans/planLabel';
 import { Button } from '@/components/ui/Button';
@@ -12,10 +13,17 @@ import {
   priceOfferFormSchema,
   type PriceOfferFormValues,
 } from '@gym/shared/validation/price-offers';
+import { OfferInclusionsFields } from './OfferInclusionsFields';
+import { OfferDatesFields } from './OfferDatesFields';
+import { OfferDiscountControls } from './OfferDiscountControls';
+import { OfferPalettePicker } from './OfferPalettePicker';
+import { OfferPreview } from './OfferPreview';
+import { discountedPrice } from './discountedPrice';
 
 interface PriceOfferFormDrawerProps {
   isOpen: boolean;
   offer: PriceOffer | null;
+  paletteAvailable: boolean;
   plans: MembershipPlan[];
   isPending: boolean;
   serverError: string | null;
@@ -31,6 +39,7 @@ const isoDay = (offsetDays: number): string =>
 export const PriceOfferFormDrawer: React.FC<PriceOfferFormDrawerProps> = ({
   isOpen,
   offer,
+  paletteAvailable,
   plans,
   isPending,
   serverError,
@@ -43,8 +52,13 @@ export const PriceOfferFormDrawer: React.FC<PriceOfferFormDrawerProps> = ({
     handleSubmit,
     reset,
     watch,
+    setValue,
     formState: { errors },
-  } = useForm<PriceOfferFormValues>({
+  } = useForm<
+    z.input<typeof priceOfferFormSchema>,
+    unknown,
+    PriceOfferFormValues
+  >({
     resolver: zodResolver(priceOfferFormSchema),
   });
   const { fields, append, remove } = useFieldArray({ control, name: 'items' });
@@ -56,6 +70,8 @@ export const PriceOfferFormDrawer: React.FC<PriceOfferFormDrawerProps> = ({
         offer
           ? {
               name: offer.name,
+              inclusions: offer.inclusions,
+              paletteId: offer.paletteId,
               startDate: offer.startDate,
               endDate: offer.endDate,
               items: offer.items.map((item) => ({
@@ -63,23 +79,53 @@ export const PriceOfferFormDrawer: React.FC<PriceOfferFormDrawerProps> = ({
                 price: item.price,
               })),
             }
-          : { name: '', startDate: isoDay(0), endDate: isoDay(30), items: [] }
+          : {
+              name: '',
+              inclusions: [],
+              paletteId: 'silver_gold',
+              startDate: isoDay(0),
+              endDate: isoDay(30),
+              items: [],
+            }
       );
       setDiscount(DEFAULT_DISCOUNT);
     }
   }, [offer, isOpen, reset]);
 
   const chosen = watch('items') ?? [];
+  const inclusions = watch('inclusions') ?? [];
+  const paletteId = watch('paletteId') ?? 'silver_gold';
+  const name = watch('name');
+  const startDate = watch('startDate');
+  const endDate = watch('endDate');
   const planById = new Map(plans.map((plan) => [plan.id, plan]));
   const available = plans.filter(
-    (plan) => plan.isActive && !chosen.some((item) => item.planId === plan.id)
+    (plan) =>
+      plan.isActive &&
+      plan.price >= 0.02 &&
+      !chosen.some((item) => item.planId === plan.id)
   );
 
   const addAll = (): void => {
     for (const plan of available) {
-      const price = Math.round(plan.price * (100 - discount)) / 100;
-      append({ planId: plan.id, price });
+      append({ planId: plan.id, price: discountedPrice(plan.price, discount) });
     }
+  };
+
+  const applyDiscount = (): void => {
+    chosen.forEach((item, index) => {
+      const plan = planById.get(item.planId);
+      if (plan) {
+        setValue(
+          `items.${index}.price`,
+          discountedPrice(plan.price, discount),
+          {
+            shouldDirty: true,
+            shouldValidate: true,
+          }
+        );
+      }
+    });
   };
 
   const itemsError = errors.items?.root?.message ?? errors.items?.message;
@@ -89,13 +135,14 @@ export const PriceOfferFormDrawer: React.FC<PriceOfferFormDrawerProps> = ({
       isOpen={isOpen}
       title={offer ? t('Edit Offer') : t('New Offer')}
       description={t(
-        'A limited-time price for the plans you choose. It replaces the regular price while it is valid.'
+        'Create an optional package for these plans. Set a custom price for its perks; the standard plan stays available.'
       )}
       onClose={onClose}
       onSubmitClick={handleSubmit(onSubmit)}
       submitLabel={offer ? t('Update offer') : t('Create offer')}
       isPending={isPending}
       serverError={serverError}
+      size="lg"
     >
       <form className="grid gap-4" onSubmit={handleSubmit(onSubmit)}>
         <FormField
@@ -111,33 +158,11 @@ export const PriceOfferFormDrawer: React.FC<PriceOfferFormDrawerProps> = ({
           />
         </FormField>
 
-        <div className="grid grid-cols-2 gap-3">
-          <FormField
-            id="offerStart"
-            label={t('Valid from')}
-            error={errors.startDate?.message}
-          >
-            <input
-              id="offerStart"
-              type="date"
-              className={fieldInputClass}
-              {...register('startDate')}
-            />
-          </FormField>
-          <FormField
-            id="offerEnd"
-            label={t('Valid until')}
-            error={errors.endDate?.message}
-            hint={t('This day is included.')}
-          >
-            <input
-              id="offerEnd"
-              type="date"
-              className={fieldInputClass}
-              {...register('endDate')}
-            />
-          </FormField>
-        </div>
+        <OfferDatesFields
+          register={register}
+          startError={errors.startDate?.message}
+          endError={errors.endDate?.message}
+        />
 
         <fieldset className="grid gap-3">
           <legend className="mb-1.5 text-sm font-medium text-bone/70">
@@ -176,7 +201,7 @@ export const PriceOfferFormDrawer: React.FC<PriceOfferFormDrawerProps> = ({
                 <div className="mt-2">
                   <FormField
                     id={`offer-price-${index}`}
-                    label={t('Offer price ({{currency}})', {
+                    label={t('Package price ({{currency}})', {
                       currency: getCurrency(),
                     })}
                     error={errors.items?.[index]?.price?.message}
@@ -206,52 +231,51 @@ export const PriceOfferFormDrawer: React.FC<PriceOfferFormDrawerProps> = ({
             <p className="text-xs text-danger">{t(itemsError)}</p>
           ) : null}
 
-          {available.length > 0 ? (
-            <div className="grid gap-3 rounded-lg border border-white/10 p-3">
-              <select
-                aria-label={t('Add a plan')}
-                className={fieldInputClass}
-                value=""
-                onChange={(event) => {
-                  const plan = planById.get(event.target.value);
-                  if (plan) append({ planId: plan.id, price: plan.price });
-                }}
-              >
-                <option value="">{t('+ Add a plan')}</option>
-                {available.map((plan) => (
-                  <option key={plan.id} value={plan.id}>
-                    {planLabel(plan)} — {formatMoney(plan.price)}
-                  </option>
-                ))}
-              </select>
-              <div className="flex flex-wrap items-end gap-2">
-                <div className="w-28">
-                  <FormField id="offerDiscount" label={t('Discount (%)')}>
-                    <input
-                      id="offerDiscount"
-                      type="number"
-                      min={1}
-                      max={99}
-                      className={fieldInputClass}
-                      value={discount}
-                      onChange={(event) =>
-                        setDiscount(Number(event.target.value))
-                      }
-                    />
-                  </FormField>
-                </div>
-                <Button variant="secondary" icon="plus" onClick={addAll}>
-                  {t('Add all plans')}
-                </Button>
-              </div>
-              <p className="text-xs text-bone/45">
-                {t(
-                  'Adds every visible plan with the discount taken off its regular price. Change any price after.'
-                )}
-              </p>
-            </div>
-          ) : null}
+          <OfferDiscountControls
+            available={available}
+            chosenCount={chosen.length}
+            canApply={chosen.every((item) => planById.has(item.planId))}
+            discount={discount}
+            onDiscountChange={setDiscount}
+            onAdd={(plan) =>
+              append({
+                planId: plan.id,
+                price: discountedPrice(plan.price, discount),
+              })
+            }
+            onAddAll={addAll}
+            onApply={applyDiscount}
+          />
         </fieldset>
+        <OfferInclusionsFields
+          inclusions={inclusions}
+          errors={errors.inclusions}
+          onChange={(next) =>
+            setValue('inclusions', next, {
+              shouldDirty: true,
+              shouldValidate: true,
+            })
+          }
+        />
+        <OfferPalettePicker
+          available={paletteAvailable}
+          value={paletteId}
+          onChange={(next) =>
+            setValue('paletteId', next, {
+              shouldDirty: true,
+              shouldValidate: true,
+            })
+          }
+        />
+        <OfferPreview
+          name={name || ''}
+          startDate={startDate || ''}
+          endDate={endDate || ''}
+          items={chosen}
+          plans={plans}
+          inclusions={inclusions}
+          paletteId={paletteId}
+        />
       </form>
     </Drawer>
   );

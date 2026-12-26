@@ -10,6 +10,7 @@ import type { CommunityGym } from '@gym/shared/types';
 interface GymCardProps {
   gym: CommunityGym;
   onStart: (gym: CommunityGym) => void;
+  actionLabel?: string;
 }
 
 const createStyles = (theme: Theme) =>
@@ -19,7 +20,11 @@ const createStyles = (theme: Theme) =>
   });
 
 // A gym a community member can look at and choose as the place to start.
-export const GymCard: React.FC<GymCardProps> = ({ gym, onStart }) => {
+export const GymCard: React.FC<GymCardProps> = ({
+  gym,
+  onStart,
+  actionLabel,
+}) => {
   const styles = useThemedStyles(createStyles);
   const { t } = useTranslation();
   const place = [gym.address, gym.location].filter(Boolean).join(', ');
@@ -49,7 +54,7 @@ export const GymCard: React.FC<GymCardProps> = ({ gym, onStart }) => {
       ) : null}
       <View style={styles.action}>
         <Button
-          label={t('Start here')}
+          label={actionLabel ?? t('Start here')}
           onPress={() => onStart(gym)}
           fullWidth
         />

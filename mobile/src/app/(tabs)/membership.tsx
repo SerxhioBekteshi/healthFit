@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { MembershipQueue } from '@/components/memberships/MembershipQueue';
+import { OfferPicker } from '@/components/memberships/OfferPicker';
 import { PlanPicker } from '@/components/memberships/PlanPicker';
 import { SubscribeSheet } from '@/components/memberships/SubscribeSheet';
 import { Banner } from '@/components/ui/Banner';
@@ -10,17 +12,23 @@ import { useMembershipPlans } from '@/hooks/membership-plans';
 import { useMemberships } from '@/hooks/memberships';
 import { useRefresh } from '@/hooks/refresh';
 import { useTranslation } from '@/i18n';
-import type { MembershipPlan } from '@gym/shared/types';
+import type { MembershipChoice } from '@gym/shared/types';
 
 export default function MembershipScreen(): React.ReactElement {
   const { t } = useTranslation();
   const plans = useMembershipPlans();
+  const { refetch: refetchPlans } = plans;
   const memberships = useMemberships();
   const { refreshing, onRefresh } = useRefresh(
-    plans.refetch,
+    refetchPlans,
     memberships.refetch
   );
-  const [selected, setSelected] = useState<MembershipPlan | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      void refetchPlans();
+    }, [refetchPlans])
+  );
+  const [selected, setSelected] = useState<MembershipChoice | null>(null);
 
   const hasPending =
     memberships.data?.some((item) => item.status === 'pending') ?? false;
@@ -38,6 +46,14 @@ export default function MembershipScreen(): React.ReactElement {
           message={t(
             'You have a membership waiting for payment. Pay at the gym counter before buying another.'
           )}
+        />
+      ) : null}
+
+      {plans.data ? (
+        <OfferPicker
+          plans={plans.data}
+          disabled={hasPending}
+          onSelect={setSelected}
         />
       ) : null}
 
@@ -65,7 +81,7 @@ export default function MembershipScreen(): React.ReactElement {
         }
       </QueryBoundary>
 
-      <SubscribeSheet plan={selected} onClose={() => setSelected(null)} />
+      <SubscribeSheet selection={selected} onClose={() => setSelected(null)} />
     </Screen>
   );
 }

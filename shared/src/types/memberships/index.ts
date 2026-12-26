@@ -13,6 +13,8 @@ export interface Membership {
   clientId: string;
   planId: string;
   planName: string;
+  offerName: string | null;
+  offerInclusions: string[];
   planType: MembershipPlanType;
   weeklyVisits: number;
   startDate: string;

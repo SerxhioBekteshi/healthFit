@@ -117,12 +117,22 @@ beforeEach(async () => {
   };
   gymId = (
     await prisma.gym.create({
-      data: { name: 'A', cardsEnabled: true, ...gymData },
+      data: {
+        name: 'A',
+        cardsEnabled: true,
+        sameLockersForGenders: false,
+        ...gymData,
+      },
     })
   ).id;
   otherGymId = (
     await prisma.gym.create({
-      data: { name: 'B', cardsEnabled: true, ...gymData },
+      data: {
+        name: 'B',
+        cardsEnabled: true,
+        sameLockersForGenders: false,
+        ...gymData,
+      },
     })
   ).id;
   locationId = (

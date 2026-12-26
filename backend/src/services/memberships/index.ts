@@ -9,6 +9,8 @@ import type {
 import { chargePayment, cardMetadata, withCard } from '@/payments';
 import { ForbiddenError, NotFoundError, ValidationError } from '@/errors';
 import { ledger } from '@/services/ledger';
+import { genderSettingsService } from '@/services/gender-settings';
+import { STANDARD_PLAN_TYPES } from '@/services/membership-plans';
 import { paymentSettingsService } from '@/services/payment-settings';
 import { priceOfferService } from '@/services/price-offers';
 import type { TenantContext } from '@/tenant/context';
@@ -89,6 +91,8 @@ const toDto = (row: MembershipRow): Membership => ({
   clientId: row.clientId,
   planId: row.planId,
   planName: row.planName,
+  offerName: row.offerName,
+  offerInclusions: row.offerInclusions,
   planType: row.planType,
   weeklyVisits: row.weeklyVisits,
   startDate: formatDateOnly(row.startDate),
@@ -109,6 +113,8 @@ interface PlacementInput {
   startDate: string;
   method: PaymentMethod;
   description: string;
+  offerId?: string;
+  expectedPrice?: number;
   // Brand and last 4 digits of the card the client entered; never the full number.
   card?: CardSummary;
 }
@@ -133,13 +139,24 @@ const placeMembership = async (
 ): Promise<MembershipRow> => {
   const { client, plan, method } = input;
   await paymentSettingsService.assertAccepted(ctx, method);
-  const description = withCard(input.description, input.card);
   if (client.gender && client.gender !== plan.gender) {
     throw new ValidationError(`This plan is for ${plan.gender} members only.`);
   }
   const requestedStart = parseDateOnly(input.startDate);
-  // An offer valid today replaces the regular price; the member pays and the membership records it.
-  const price = await priceOfferService.priceFor(ctx, plan);
+  const { price, offer } = await priceOfferService.resolveForPurchase(
+    ctx,
+    plan,
+    input.offerId
+  );
+  if (input.expectedPrice !== undefined && !price.equals(input.expectedPrice)) {
+    throw new ValidationError(
+      'The package price has changed. Please start the payment again.'
+    );
+  }
+  const description = withCard(
+    offer ? `${input.description} (${offer.name})` : input.description,
+    input.card
+  );
   let providerReference = '';
   let settled = method === 'balance';
 
@@ -152,6 +169,7 @@ const placeMembership = async (
       metadata: {
         gymId: ctx.gymId,
         planId: plan.id,
+        ...(input.offerId ? { offerId: input.offerId } : {}),
         kind: 'membership',
         ...cardMetadata(input.card),
       },
@@ -190,6 +208,8 @@ const placeMembership = async (
             clientId: client.id,
             planId: plan.id,
             planName: plan.name,
+            offerName: offer?.name ?? null,
+            offerInclusions: offer?.inclusions ?? [],
             planType: plan.type,
             weeklyVisits: plan.weeklyVisits,
             startDate: start,
@@ -235,6 +255,20 @@ const requireMembership = async (
 };
 
 export const membershipService = {
+  async quotePrice(
+    ctx: TenantContext,
+    planId: string,
+    offerId?: string
+  ): Promise<number> {
+    const plan = await ctx.db.membershipPlan.findFirst({
+      where: { id: planId, isActive: true },
+    });
+    if (!plan)
+      throw new NotFoundError('Membership plan not found or inactive.');
+    return (
+      await priceOfferService.resolveForPurchase(ctx, plan, offerId)
+    ).price.toNumber();
+  },
   async list(ctx: TenantContext): Promise<Membership[]> {
     const rows = await ctx.db.membership.findMany({
       // Clients only ever see their own memberships.
@@ -296,6 +330,7 @@ export const membershipService = {
       startDate: input.startDate,
       method: input.paymentMethod,
       description: `Membership: ${plan.name}`,
+      offerId: input.offerId,
       card: input.card,
     });
     return toDto(row);
@@ -306,7 +341,7 @@ export const membershipService = {
     ctx: TenantContext,
     input: SubscribeMembershipValues,
     // Set only by the payment challenge flow once the one-time code was checked.
-    options: { verified?: boolean } = {}
+    options: { verified?: boolean; expectedPrice?: number } = {}
   ): Promise<Membership> {
     if (input.paymentMethod === 'card' && !options.verified) {
       throw new ForbiddenError('Card payments need to be verified first.');
@@ -317,16 +352,21 @@ export const membershipService = {
     if (!client) {
       throw new NotFoundError('Client not found or inactive.');
     }
-    if (!client.gender) {
-      throw new ValidationError(
-        'Your gym has not set your gender yet. Ask them to update your profile.'
-      );
-    }
     const plan = await ctx.db.membershipPlan.findFirst({
       where: { id: input.planId, isActive: true },
     });
     if (!plan) {
       throw new NotFoundError('Membership plan not found or inactive.');
+    }
+    if (
+      !client.gender &&
+      (plan.gender !== 'male' ||
+        !STANDARD_PLAN_TYPES.some((type) => type === plan.type) ||
+        !(await genderSettingsService.isSamePricesForBothGenders(ctx)))
+    ) {
+      throw new ValidationError(
+        'Your gym has not set your gender yet. Ask them to update your profile.'
+      );
     }
 
     const pending = await ctx.db.membership.findFirst({
@@ -345,6 +385,8 @@ export const membershipService = {
       startDate: formatDateOnly(todayUtc()),
       method: input.paymentMethod,
       description: `Membership: ${plan.name}`,
+      offerId: input.offerId,
+      expectedPrice: options.expectedPrice,
       card: input.card,
     });
     return toDto(row);

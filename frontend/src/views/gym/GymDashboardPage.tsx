@@ -33,7 +33,7 @@ export const GymDashboardPage: React.FC = () => {
     ? [
         {
           show: data.pendingPayments > 0,
-          to: '/memberships',
+          to: '/clients',
           text: t('{{n}} payment(s) waiting for confirmation', {
             n: data.pendingPayments,
           }),
@@ -45,7 +45,7 @@ export const GymDashboardPage: React.FC = () => {
         },
         {
           show: data.expiringSoon > 0,
-          to: '/memberships',
+          to: '/clients',
           text: t('{{n}} membership(s) ending within 7 days', {
             n: data.expiringSoon,
           }),
@@ -116,7 +116,7 @@ export const GymDashboardPage: React.FC = () => {
               icon="badge"
               label={t('Active memberships')}
               value={data.activeMemberships}
-              to="/memberships"
+              to="/clients"
             />
             <MiniStat
               index={3}

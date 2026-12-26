@@ -5,10 +5,9 @@ import type { GenderSettingsValues } from '@gym/shared/validation/gender-setting
 
 const settingsQueryKey = ['gender-settings'] as const;
 
-// Until the answer arrives, men and women are configured separately (the default for a gym).
-const separateByDefault: GenderSettings = {
-  samePricesForGenders: false,
-  sameLockersForGenders: false,
+const sharedByDefault: GenderSettings = {
+  samePricesForGenders: true,
+  sameLockersForGenders: true,
 };
 
 export const useGenderSettings = () => {
@@ -29,7 +28,7 @@ export const useGenderSettings = () => {
   });
 
   return {
-    settings: settingsQuery.data ?? separateByDefault,
+    settings: settingsQuery.data ?? sharedByDefault,
     isLoading: settingsQuery.isLoading,
     error: settingsQuery.error,
     updateSettings,

@@ -1,5 +1,29 @@
 // German. Keys are the English texts used in the app; every key must be translated (npm run i18n:check).
 export const de: Record<string, string> = {
+  'Base {{price}}': 'Basis {{price}}',
+  'Choose {{name}}': '{{name}} wählen',
+  'Package price ({{currency}})': 'Paketpreis ({{currency}})',
+  'Offer is required.': 'Ein Angebot ist erforderlich.',
+  'Offer not found or no longer available for this plan.':
+    'Angebot nicht gefunden oder für diesen Tarif nicht mehr verfügbar.',
+  'Offer price must be greater than 0.': 'Der Angebotspreis muss größer als 0 sein.',
+  'Subscribe to {{name}}': '{{name}} abonnieren',
+  'The package price has changed. Please start the payment again.':
+    'Der Paketpreis hat sich geändert. Bitte starte die Zahlung erneut.',
+  '{{name}} package · {{price}} · valid until {{date}}.':
+    'Paket {{name}} · {{price}} · gültig bis {{date}}.',
+  'Create an optional package for these plans. Set a custom price for its perks; the standard plan stays available.':
+    'Erstelle ein optionales Paket für diese Tarife. Lege einen eigenen Preis für die Extras fest; der Standardtarif bleibt verfügbar.',
+  'Subscribe: {{plan}}, {{price}}': 'Abonnieren: {{plan}}, {{price}}',
+  'Review membership': 'Mitgliedschaft ansehen',
+  'Review the client profile and memberships.':
+    'Kundenprofil und Mitgliedschaften ansehen.',
+  'Active membership': 'Aktive Mitgliedschaft',
+  'All clients': 'Alle Kunden',
+  Directory: 'Mitgliederverzeichnis',
+  Memberships: 'Mitgliedschaften',
+  Pricing: 'Preise',
+  'Filter by membership': 'Nach Mitgliedschaft filtern',
   'Your credit does not cover this plan and your gym does not take card payments. Ask the gym counter to add credit or to take your payment in cash.':
     'Dein Guthaben deckt diesen Tarif nicht ab und dein Studio akzeptiert keine Kartenzahlung. Bitte die Theke im Studio, Guthaben aufzuladen oder die Zahlung in bar anzunehmen.',
   Button: 'Schaltfläche',
@@ -500,8 +524,6 @@ export const de: Record<string, string> = {
     'Fülle die Daten des Studio-Admins aus und speichere deine Änderungen.',
   'Fill in gym details and save your changes.':
     'Fülle die Studiodaten aus und speichere deine Änderungen.',
-  'Fill the cells you sell. Longer terms show how much members save against the monthly price.':
-    'Fülle die Felder der Tarife, die du verkaufst. Längere Laufzeiten zeigen, wie viel Mitglieder gegenüber dem Monatspreis sparen.',
   Filter: 'Filter',
   'Filter ({{n}})': 'Filter ({{n}})',
   'Filter by status': 'Nach Status filtern',
@@ -800,8 +822,6 @@ export const de: Record<string, string> = {
   'Price cannot be negative.': 'Der Preis darf nicht negativ sein.',
   'Price is too high.': 'Der Preis ist zu hoch.',
   'Price list': 'Preisliste',
-  'Price list for {{gender}}. Tap a price to subscribe with your credit or card.':
-    'Preisliste für {{gender}}. Tippe auf einen Preis, um mit Guthaben oder Karte abzuschließen.',
   'Price list saved.': 'Preisliste gespeichert.',
   'Price must be a number.': 'Der Preis muss eine Zahl sein.',
   'Prices for': 'Preise für',
@@ -917,6 +937,8 @@ export const de: Record<string, string> = {
     'Lege Kategorie, Foto, Preis und Bestand fest.',
   'Set the standard price list your members see: a price for every weekly frequency and term, per gender.':
     'Lege die Standardpreisliste fest, die deine Mitglieder sehen: ein Preis für jede wöchentliche Häufigkeit und Laufzeit, je Geschlecht.',
+  'Set the standard price list your members see: one price for every weekly frequency and term, for both men and women.':
+    'Lege die Standardpreisliste für deine Mitglieder fest: ein Preis für jede wöchentliche Häufigkeit und Laufzeit, für Männer und Frauen.',
   'Set weekly volume and design each training day.':
     'Lege das Wochenvolumen fest und gestalte jeden Trainingstag.',
   Sets: 'Sätze',
@@ -955,7 +977,6 @@ export const de: Record<string, string> = {
   'Staff member status updated.': 'Status des Mitarbeiters aktualisiert.',
   'Staff member updated.': 'Mitarbeiter aktualisiert.',
   'Standard subscriptions': 'Standardtarife',
-  'Standard subscriptions - {{gender}}': 'Standardtarife – {{gender}}',
   'Start Date': 'Startdatum',
   'Start camera scan': 'Kamera-Scan starten',
   'Start the payment again.': 'Starte die Zahlung erneut.',
@@ -1375,8 +1396,11 @@ export const de: Record<string, string> = {
     'Fügen Sie dem Angebot mindestens einen Tarif hinzu.',
   'Add the plans this offer applies to.':
     'Fügen Sie die Tarife hinzu, für die das Angebot gilt.',
-  'Adds every visible plan with the discount taken off its regular price. Change any price after.':
-    'Fügt jeden sichtbaren Tarif mit dem Rabatt auf den regulären Preis hinzu. Danach können Sie jeden Preis ändern.',
+  'Enter a discount between 1% and 99%.':
+    'Geben Sie einen Rabatt zwischen 1 % und 99 % ein.',
+  'Apply discount to selected plans': 'Rabatt auf ausgewählte Tarife anwenden',
+  'New plans use this discount. Apply it again to update selected plans, or edit their prices directly.':
+    'Neue Tarife verwenden diesen Rabatt. Wenden Sie ihn erneut auf ausgewählte Tarife an oder bearbeiten Sie die Preise direkt.',
   'Create offer': 'Angebot erstellen',
   'Delete offer': 'Angebot löschen',
   'Delete {{name}}': '{{name}} löschen',
@@ -1422,6 +1446,22 @@ export const de: Record<string, string> = {
   '{{name}}: {{price}} instead of {{regular}}, until {{date}}.':
     '{{name}}: {{price}} statt {{regular}}, bis {{date}}.',
   'Special offer': 'Sonderangebot',
+  'Offer colours': 'Angebotsfarben',
+  'Silver & Gold': 'Silber und Gold',
+  'Emerald & Champagne': 'Smaragd und Champagner',
+  'Sapphire & Copper': 'Saphir und Kupfer',
+  'Choose an offer palette.': 'Wählen Sie eine Angebotspalette.',
+  'Offer palettes require the custom domain add-on.':
+    'Angebotspaletten erfordern das Zusatzpaket für eine eigene Domain.',
+  'Included in this offer': 'In diesem Angebot enthalten',
+  'Included perk {{number}}': 'Enthaltene Leistung {{number}}',
+  'e.g. Unlimited drinks': 'z. B. Unbegrenzte Getränke',
+  'Remove included perk': 'Enthaltene Leistung entfernen',
+  'Add included perk': 'Enthaltene Leistung hinzufügen',
+  'Included perk cannot be empty.':
+    'Die enthaltene Leistung darf nicht leer sein.',
+  'Included perk is too long.': 'Die enthaltene Leistung ist zu lang.',
+  'Too many included perks.': 'Zu viele enthaltene Leistungen.',
   'Valid {{from}} to {{to}}': 'Gültig vom {{from}} bis {{to}}',
   'A locker in use cannot be removed.':
     'Ein belegter Spind kann nicht entfernt werden.',
@@ -1566,8 +1606,6 @@ export const de: Record<string, string> = {
   'Changing room': 'Umkleideraum',
   'Choose how members get in and lock their lockers.':
     'Legen Sie fest, wie Mitglieder hereinkommen und ihre Spinde abschließen.',
-  'Fill the cells you sell. Saved prices apply to both men and women, since your gym keeps them the same.':
-    'Füllen Sie die Felder aus, die Sie verkaufen. Gespeicherte Preise gelten für Männer und Frauen, da Ihr Studio sie gleich hält.',
   'Lock lockers with a card': 'Spinde mit einer Karte abschließen',
   'Locking lockers with a card needs member cards turned on.':
     'Das Abschließen mit der Karte setzt voraus, dass Mitgliedskarten eingeschaltet sind.',
@@ -1814,5 +1852,58 @@ export const de: Record<string, string> = {
   'Sent to {{email}}.': 'Gesendet an {{email}}.',
   'Gym shop': 'Studio-Shop',
   'Buy {{name}}?': '{{name}} kaufen?',
+  'Choose your primary gym': 'Wähle dein Hauptstudio',
+  'Could not load your gyms. Please try again.':
+    'Deine Studios konnten nicht geladen werden. Bitte versuche es erneut.',
+  'Decide later': 'Später entscheiden',
+  'Gym #{{rank}}': 'Studio #{{rank}}',
+  'My subscriptions': 'Meine Mitgliedschaften',
+  'No active membership': 'Keine aktive Mitgliedschaft',
+  'Now showing this gym.': 'Dieses Studio wird jetzt angezeigt.',
+  Order: 'Reihenfolge',
+  'Order of {{gym}}': 'Reihenfolge von {{gym}}',
+  Primary: 'Primär',
+  Secondary: 'Sekundär',
+  'Set as primary': 'Als Hauptstudio festlegen',
+  'Show this gym': 'Dieses Studio anzeigen',
+  'Showing now': 'Wird angezeigt',
+  Third: 'Tertiär',
+  'You are a member of several gyms. Which one do you want to show as your primary gym? You can change it any time in My subscriptions.':
+    'Du bist Mitglied in mehreren Studios. Welches möchtest du als Hauptstudio anzeigen? Du kannst das jederzeit unter Meine Mitgliedschaften ändern.',
+  'You are not a member of that gym.': 'Du bist kein Mitglied dieses Studios.',
+  'Your gyms and memberships. Show the gym you want to see, and choose which one is primary.':
+    'Deine Studios und Mitgliedschaften. Zeige das Studio an, das du sehen möchtest, und lege fest, welches das Hauptstudio ist.',
+  'Your gyms were reordered.': 'Die Reihenfolge deiner Studios wurde geändert.',
+  'Your gyms, switch and set your primary gym':
+    'Deine Studios wechseln und das Hauptstudio festlegen',
+  'Your primary gym is set.': 'Dein Hauptstudio ist festgelegt.',
+  '{{plan}} starts {{date}}': '{{plan}} beginnt am {{date}}',
+  '{{plan}} until {{date}}': '{{plan}} bis {{date}}',
+  'The server answered in an unexpected way. Check that the app points to the gym server.':
+    'Der Server hat unerwartet geantwortet. Prüfe, ob die App auf den Studio-Server zeigt.',
   'No programs for this level.': 'Keine Programme für dieses Niveau.',
+  'A different account already belongs to this gym.':
+    'Ein anderes Konto gehört bereits zu diesem Studio.',
+  'Choose a gym before exploring others.':
+    'Wähle ein Studio, bevor du weitere entdeckst.',
+  'Explore gyms': 'Studios entdecken',
+  'All cities': 'Alle Städte',
+  'Search cities': 'Städte suchen',
+  'No cities match your search.': 'Keine Stadt entspricht deiner Suche.',
+  'Find another gym in your country':
+    'Finde ein weiteres Studio in deinem Land',
+  'Gym added. Choose a membership to subscribe.':
+    'Studio hinzugefügt. Wähle eine Mitgliedschaft.',
+  'Gym not found in your country.': 'Studio in deinem Land nicht gefunden.',
+  'Join and view plans': 'Beitreten und Tarife ansehen',
+  'Join {{gym}}?': '{{gym}} beitreten?',
+  'No other gyms are available in your country right now.':
+    'Derzeit sind keine weiteren Studios in deinem Land verfügbar.',
+  'No other gyms in {{city}}. Try another city.':
+    'Keine weiteren Studios in {{city}}. Wähle eine andere Stadt.',
+  'Other gyms in {{country}}. Join one to see its membership plans.':
+    'Weitere Studios in {{country}}. Tritt einem bei, um die Mitgliedschaften zu sehen.',
+  'You already belong to this gym.': 'Du bist bereits Mitglied dieses Studios.',
+  'Your account will be added to this gym. Memberships and balances stay separate for each gym.':
+    'Dein Konto wird diesem Studio hinzugefügt. Mitgliedschaften und Guthaben bleiben für jedes Studio getrennt.',
 };

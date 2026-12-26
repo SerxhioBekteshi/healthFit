@@ -43,6 +43,14 @@ export const MembershipQueue: React.FC<MembershipQueueProps> = ({
           <View style={styles.row}>
             <View style={styles.info}>
               <Text variant="bodyStrong">{membership.planName}</Text>
+              {membership.offerName ? (
+                <Text variant="caption">
+                  {membership.offerName}
+                  {membership.offerInclusions.length > 0
+                    ? ` · ${membership.offerInclusions.join(' · ')}`
+                    : ''}
+                </Text>
+              ) : null}
               <Text variant="caption" tone="muted">
                 {membership.status === 'pending'
                   ? t('Waiting for payment to be confirmed')

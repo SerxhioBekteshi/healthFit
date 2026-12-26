@@ -29,9 +29,10 @@ export const env = {
   },
   // Uploaded gym photos; relative paths resolve from the backend working directory.
   uploadsDir: path.resolve(process.env.UPLOADS_DIR ?? 'uploads'),
-  // Outgoing email (sign-up verification codes). Without SMTP_HOST nothing is sent: development only
-  // logs it, and production refuses to send.
+  // Outgoing email (sign-up verification codes, client invites). Real sending is OFF unless
+  // MAIL_ENABLED=true: otherwise development only logs the mail, and production refuses to send.
   mail: {
+    enabled: process.env.MAIL_ENABLED === 'true',
     host: process.env.SMTP_HOST ?? '',
     port: Number(process.env.SMTP_PORT ?? 587),
     user: process.env.SMTP_USER ?? '',

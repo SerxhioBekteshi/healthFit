@@ -12,6 +12,8 @@ interface UserMenuProps {
   userName: string;
   userEmail: string;
   role: UserRole;
+  // Only for members who are in a gym: opens their gyms and subscriptions.
+  onMyGyms?: () => void;
   onChangePassword: () => void;
   onLogout: () => void;
 }
@@ -21,6 +23,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({
   userName,
   userEmail,
   role,
+  onMyGyms,
   onChangePassword,
   onLogout,
 }) => {
@@ -78,6 +81,20 @@ export const UserMenu: React.FC<UserMenuProps> = ({
               </p>
               <p className="truncate text-xs text-bone/50">{userEmail}</p>
             </div>
+            {onMyGyms ? (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  onMyGyms();
+                }}
+                className="mt-1.5 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-bone/80 transition hover:bg-white/[0.07] hover:text-bone"
+              >
+                <Icon name="building" className="h-4 w-4" />
+                {t('My subscriptions')}
+              </button>
+            ) : null}
             <button
               type="button"
               role="menuitem"
@@ -85,7 +102,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({
                 setOpen(false);
                 onChangePassword();
               }}
-              className="mt-1.5 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-bone/80 transition hover:bg-white/[0.07] hover:text-bone"
+              className={`${onMyGyms ? '' : 'mt-1.5 '}flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-bone/80 transition hover:bg-white/[0.07] hover:text-bone`}
             >
               <Icon name="key" className="h-4 w-4" />
               {t('Change password')}

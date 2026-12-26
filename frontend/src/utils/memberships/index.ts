@@ -4,9 +4,9 @@ import { t } from '@/i18n';
 
 const DAY_MS = 86_400_000;
 
-// What a member pays for the plan today: the offer price while an offer is valid.
+// The standard plan stays available even when optional packages are offered.
 export const planPrice = (plan: MembershipPlan): number =>
-  plan.offer?.price ?? plan.price;
+  plan.price;
 
 // "Starts 5 Nov 2026, ends 5 Dec 2026 (queued after the current membership)."
 export const describePeriod = (membership: Membership): string => {

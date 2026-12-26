@@ -16,9 +16,16 @@ const TERMS = {
   yearly: { days: 365, label: '12 Months' },
 } as const;
 
+export const STANDARD_PLAN_TYPES = [
+  'monthly',
+  'three_months',
+  'six_months',
+  'yearly',
+] as const;
+
 export const toPlanDto = (
   row: PlanRow,
-  offer: PlanOffer | null = null
+  offers: PlanOffer[] = []
 ): MembershipPlan => ({
   id: row.id,
   gymId: row.gymId,
@@ -29,7 +36,7 @@ export const toPlanDto = (
   gender: row.gender,
   weeklyVisits: row.weeklyVisits,
   price: row.price.toNumber(),
-  offer,
+  offers,
   isActive: row.isActive,
   createdAt: row.createdAt.toISOString(),
   updatedAt: row.updatedAt.toISOString(),
@@ -49,20 +56,28 @@ const planData = (input: MembershipPlanFormValues) => ({
 
 export const membershipPlanService = {
   async list(ctx: TenantContext): Promise<MembershipPlan[]> {
-    // Clients only see active plans sold to their gender.
+    // A member without a recorded gender may see only the common standard grid.
     const clientGender =
       ctx.role === 'client'
         ? (await ctx.db.client.findFirst({ where: { id: ctx.clientId ?? '' } }))
             ?.gender
         : undefined;
-    if (ctx.role === 'client' && !clientGender) {
+    const sharedPrices =
+      ctx.role === 'client' && !clientGender
+        ? await genderSettingsService.isSamePricesForBothGenders(ctx)
+        : false;
+    if (ctx.role === 'client' && !clientGender && !sharedPrices) {
       return [];
     }
 
     const rows = await ctx.db.membershipPlan.findMany({
       where:
         ctx.role === 'client'
-          ? { isActive: true, gender: clientGender ?? undefined }
+          ? {
+              isActive: true,
+              gender: clientGender ?? 'male',
+              ...(!clientGender ? { type: { in: [...STANDARD_PLAN_TYPES] } } : {}),
+            }
           : {},
       orderBy: [
         { gender: 'asc' },
@@ -71,7 +86,7 @@ export const membershipPlanService = {
       ],
     });
     const offers = await priceOfferService.offersByPlan(ctx);
-    return rows.map((row) => toPlanDto(row, offers.get(row.id) ?? null));
+    return rows.map((row) => toPlanDto(row, offers.get(row.id) ?? []));
   },
 
   async create(
@@ -120,7 +135,7 @@ export const membershipPlanService = {
       throw new NotFoundError('Membership plan not found.');
     }
     const offers = await priceOfferService.offersByPlan(ctx);
-    return toPlanDto(row, offers.get(id) ?? null);
+    return toPlanDto(row, offers.get(id) ?? []);
   },
 
   // Saves the standard price table of one gender: a plan per (weekly visits, term) cell.

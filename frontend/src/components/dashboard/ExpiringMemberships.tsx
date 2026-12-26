@@ -18,8 +18,8 @@ export const ExpiringMemberships: React.FC<{
   <div>
     <div className="flex items-center justify-between gap-3">
       <p className="text-sm font-medium text-bone">{t('Ending soon')}</p>
-      <Link to="/memberships" className="text-xs text-signal hover:underline">
-        {t('All memberships')}
+      <Link to="/clients" className="text-xs text-signal hover:underline">
+        {t('All clients')}
       </Link>
     </div>
     {memberships.length === 0 ? (

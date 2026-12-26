@@ -13,8 +13,7 @@ import { useMembershipPlans } from '@/hooks/membership-plans';
 import { t } from '@/i18n';
 import { useMemberships } from '@/hooks/memberships';
 import { usePriceList } from '@/hooks/price-lists';
-import { genderLabels } from '@/utils/constants/labels';
-import type { MembershipPlan } from '@gym/shared/types';
+import type { MembershipChoice, MembershipPlan, PlanOffer } from '@gym/shared/types';
 
 export const ClientMembershipPage: React.FC = () => {
   const {
@@ -24,14 +23,14 @@ export const ClientMembershipPage: React.FC = () => {
   } = useMembershipPlans();
   const { memberships } = useMemberships();
   const { notes, photos } = usePriceList();
-  const [selected, setSelected] = useState<MembershipPlan | null>(null);
+  const [selected, setSelected] = useState<MembershipChoice | null>(null);
   const [result, setResult] = useState<SubscribeResult | null>(null);
 
   const pending = memberships.find((item) => item.status === 'pending');
 
-  const open = (plan: MembershipPlan): void => {
+  const open = (plan: MembershipPlan, offer?: PlanOffer): void => {
     setResult(null);
-    setSelected(plan);
+    setSelected({ plan, offer: offer ?? null });
   };
 
   return (
@@ -40,14 +39,7 @@ export const ClientMembershipPage: React.FC = () => {
         eyebrow={t('Member area')}
         title={t('My')}
         accent={t('membership')}
-        description={
-          plans[0]
-            ? t(
-                'Price list for {{gender}}. Tap a price to subscribe with your credit or card.',
-                { gender: genderLabels[plans[0].gender].toLowerCase() }
-              )
-            : t('Subscribe to a plan with your credit or card.')
-        }
+        description={t('Subscribe to a plan with your credit or card.')}
       />
 
       {result ? (
@@ -98,7 +90,7 @@ export const ClientMembershipPage: React.FC = () => {
       ) : null}
 
       <SubscribeDialog
-        plan={selected}
+        selection={selected}
         onClose={() => setSelected(null)}
         onResult={setResult}
       />

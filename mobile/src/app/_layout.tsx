@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { ErrorState } from '@/components/ui/EmptyState';
+import { PrimaryGymSheet } from '@/components/my-gyms/PrimaryGymSheet';
 import { LoadingView } from '@/components/ui/LoadingView';
 import { ScreenContainer } from '@/components/ui/Screen';
 import { useTranslation } from '@/i18n';
@@ -66,6 +67,7 @@ const RootNavigator: React.FC = () => {
           <Stack.Screen name="balance" options={{ title: t('Balance') }} />
           <Stack.Screen name="attendance" options={{ title: t('My visits') }} />
           <Stack.Screen name="products" options={{ title: t('Gym shop') }} />
+          <Stack.Screen name="explore" options={{ title: t('Explore gyms') }} />
           <Stack.Screen
             name="locations"
             options={{ title: t('Gym locations') }}
@@ -79,6 +81,7 @@ const RootNavigator: React.FC = () => {
           <Stack.Screen name="sign-up" options={{ headerShown: false }} />
         </Stack.Protected>
       </Stack>
+      {hasGym ? <PrimaryGymSheet /> : null}
     </>
   );
 };

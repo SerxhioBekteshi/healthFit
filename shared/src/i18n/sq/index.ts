@@ -1,5 +1,29 @@
 // Albanian. Keys are the English texts used in the app; every key must be translated (npm run i18n:check).
 export const sq: Record<string, string> = {
+  'Base {{price}}': 'Baza {{price}}',
+  'Choose {{name}}': 'Zgjidh {{name}}',
+  'Package price ({{currency}})': 'Çmimi i paketës ({{currency}})',
+  'Offer is required.': 'Oferta është e detyrueshme.',
+  'Offer not found or no longer available for this plan.':
+    'Oferta nuk u gjet ose nuk është më e disponueshme për këtë plan.',
+  'Offer price must be greater than 0.': 'Çmimi i ofertës duhet të jetë mbi 0.',
+  'Subscribe to {{name}}': 'Abonohu në {{name}}',
+  'The package price has changed. Please start the payment again.':
+    'Çmimi i paketës ka ndryshuar. Fillo përsëri pagesën.',
+  '{{name}} package · {{price}} · valid until {{date}}.':
+    'Paketa {{name}} · {{price}} · e vlefshme deri më {{date}}.',
+  'Create an optional package for these plans. Set a custom price for its perks; the standard plan stays available.':
+    'Krijo një paketë opsionale për këto plane. Cakto çmimin për përfitimet; plani standard mbetet i disponueshëm.',
+  'Subscribe: {{plan}}, {{price}}': 'Abonohu: {{plan}}, {{price}}',
+  'Review membership': 'Shiko anëtarësinë',
+  'Review the client profile and memberships.':
+    'Shiko profilin e klientit dhe anëtarësitë.',
+  'Active membership': 'Anëtarësi aktive',
+  'All clients': 'Të gjithë klientët',
+  Directory: 'Lista e anëtarëve',
+  Memberships: 'Anëtarësitë',
+  Pricing: 'Çmimet',
+  'Filter by membership': 'Filtro sipas anëtarësisë',
   'Your credit does not cover this plan and your gym does not take card payments. Ask the gym counter to add credit or to take your payment in cash.':
     'Krediti yt nuk e mbulon këtë plan dhe palestra jote nuk pranon pagesa me kartë. Kërkoji sportelit të palestrës të shtojë kredi ose të marrë pagesën me para në dorë.',
   Button: 'Butoni',
@@ -496,8 +520,6 @@ export const sq: Record<string, string> = {
     'Plotëso të dhënat e administratorit të palestrës dhe ruaj ndryshimet.',
   'Fill in gym details and save your changes.':
     'Plotëso të dhënat e palestrës dhe ruaj ndryshimet.',
-  'Fill the cells you sell. Longer terms show how much members save against the monthly price.':
-    'Plotëso qelizat që shet. Afatet më të gjata tregojnë sa kursejnë anëtarët krahasuar me çmimin mujor.',
   Filter: 'Filtro',
   'Filter ({{n}})': 'Filtro ({{n}})',
   'Filter by status': 'Filtro sipas statusit',
@@ -793,8 +815,6 @@ export const sq: Record<string, string> = {
   'Price cannot be negative.': 'Çmimi nuk mund të jetë negativ.',
   'Price is too high.': 'Çmimi është shumë i lartë.',
   'Price list': 'Lista e çmimeve',
-  'Price list for {{gender}}. Tap a price to subscribe with your credit or card.':
-    "Lista e çmimeve për {{gender}}. Trokit një çmim për t'u abonuar me kredi ose kartë.",
   'Price list saved.': 'Lista e çmimeve u ruajt.',
   'Price must be a number.': 'Çmimi duhet të jetë numër.',
   'Prices for': 'Çmimet për',
@@ -908,6 +928,8 @@ export const sq: Record<string, string> = {
     'Vendos kategorinë, foton, çmimin dhe stokun.',
   'Set the standard price list your members see: a price for every weekly frequency and term, per gender.':
     'Vendos listën standarde të çmimeve që shohin anëtarët: një çmim për çdo frekuencë javore dhe afat, sipas gjinisë.',
+  'Set the standard price list your members see: one price for every weekly frequency and term, for both men and women.':
+    'Vendos listën standarde të çmimeve që shohin anëtarët: një çmim për çdo frekuencë javore dhe afat, për burra dhe gra.',
   'Set weekly volume and design each training day.':
     'Vendos vëllimin javor dhe planifiko çdo ditë stërvitjeje.',
   Sets: 'Seri',
@@ -946,7 +968,6 @@ export const sq: Record<string, string> = {
   'Staff member status updated.': 'Statusi i anëtarit të stafit u përditësua.',
   'Staff member updated.': 'Anëtari i stafit u përditësua.',
   'Standard subscriptions': 'Abonime standarde',
-  'Standard subscriptions - {{gender}}': 'Abonime standarde - {{gender}}',
   'Start Date': 'Data e fillimit',
   'Start camera scan': 'Nis skanimin me kamerë',
   'Start the payment again.': 'Nise pagesën sërish.',
@@ -1364,8 +1385,11 @@ export const sq: Record<string, string> = {
   'Add at least one plan to the offer.': 'Shto të paktën një plan në ofertë.',
   'Add the plans this offer applies to.':
     'Shto planet për të cilat vlen oferta.',
-  'Adds every visible plan with the discount taken off its regular price. Change any price after.':
-    'Shton çdo plan të dukshëm me uljen e hequr nga çmimi i rregullt. Pastaj ndrysho çdo çmim.',
+  'Enter a discount between 1% and 99%.':
+    'Shkruani një zbritje nga 1% deri në 99%.',
+  'Apply discount to selected plans': 'Zbato zbritjen te planet e zgjedhura',
+  'New plans use this discount. Apply it again to update selected plans, or edit their prices directly.':
+    'Planet e reja përdorin këtë zbritje. Zbatojeni sërish për të përditësuar planet e zgjedhura, ose ndryshoni çmimet drejtpërdrejt.',
   'Create offer': 'Krijo ofertën',
   'Delete offer': 'Fshi ofertën',
   'Delete {{name}}': 'Fshi {{name}}',
@@ -1411,6 +1435,22 @@ export const sq: Record<string, string> = {
   '{{name}}: {{price}} instead of {{regular}}, until {{date}}.':
     '{{name}}: {{price}} në vend të {{regular}}, deri më {{date}}.',
   'Special offer': 'Ofertë speciale',
+  'Offer colours': 'Ngjyrat e ofertës',
+  'Silver & Gold': 'Argjend dhe Ar',
+  'Emerald & Champagne': 'Smerald dhe Shampanjë',
+  'Sapphire & Copper': 'Safir dhe Bakër',
+  'Choose an offer palette.': 'Zgjidhni një paletë për ofertën.',
+  'Offer palettes require the custom domain add-on.':
+    'Paletat e ofertave kërkojnë shtesën e domenit personal.',
+  'Included in this offer': 'Përfshirë në këtë ofertë',
+  'Included perk {{number}}': 'Përfitimi i përfshirë {{number}}',
+  'e.g. Unlimited drinks': 'p.sh. Pije pa kufi',
+  'Remove included perk': 'Hiq përfitimin e përfshirë',
+  'Add included perk': 'Shto përfitim të përfshirë',
+  'Included perk cannot be empty.':
+    'Përfitimi i përfshirë nuk mund të jetë bosh.',
+  'Included perk is too long.': 'Përfitimi i përfshirë është shumë i gjatë.',
+  'Too many included perks.': 'Ka shumë përfitime të përfshira.',
   'Valid {{from}} to {{to}}': 'E vlefshme nga {{from}} deri më {{to}}',
   'A locker in use cannot be removed.':
     'Një dollap në përdorim nuk mund të hiqet.',
@@ -1554,8 +1594,6 @@ export const sq: Record<string, string> = {
   'Changing room': 'Dhoma e zhveshjes',
   'Choose how members get in and lock their lockers.':
     'Zgjidh si hyjnë anëtarët dhe si i mbyllin dollapët e tyre.',
-  'Fill the cells you sell. Saved prices apply to both men and women, since your gym keeps them the same.':
-    'Plotëso qelitët që shet. Çmimet e ruajtura vlejnë për burra dhe gra, pasi palestra jote i mban të njëjta.',
   'Lock lockers with a card': 'Mbyll dollapët me kartë',
   'Locking lockers with a card needs member cards turned on.':
     'Mbyllja me kartë kërkon që kartat e anëtarëve të jenë të ndezura.',
@@ -1799,5 +1837,57 @@ export const sq: Record<string, string> = {
   'Sent to {{email}}.': 'U dërgua te {{email}}.',
   'Gym shop': 'Dyqani i palestrës',
   'Buy {{name}}?': 'Të blesh {{name}}?',
+  'Choose your primary gym': 'Zgjidh palestrën kryesore',
+  'Could not load your gyms. Please try again.':
+    'Palestrat nuk u ngarkuan. Provo përsëri.',
+  'Decide later': 'Vendos më vonë',
+  'Gym #{{rank}}': 'Palestra #{{rank}}',
+  'My subscriptions': 'Anëtarësitë e mia',
+  'No active membership': 'Nuk ka anëtarësi aktive',
+  'Now showing this gym.': 'Tani po shfaqet kjo palestër.',
+  Order: 'Renditja',
+  'Order of {{gym}}': 'Renditja e {{gym}}',
+  Primary: 'Kryesore',
+  Secondary: 'Dytësore',
+  'Set as primary': 'Vendos si kryesore',
+  'Show this gym': 'Shfaq këtë palestër',
+  'Showing now': 'Po shfaqet',
+  Third: 'E treta',
+  'You are a member of several gyms. Which one do you want to show as your primary gym? You can change it any time in My subscriptions.':
+    'Je anëtar i disa palestrave. Cilën do ta shfaqësh si palestër kryesore? Mund ta ndryshosh në çdo kohë te Anëtarësitë e mia.',
+  'You are not a member of that gym.': 'Nuk je anëtar i asaj palestre.',
+  'Your gyms and memberships. Show the gym you want to see, and choose which one is primary.':
+    'Palestrat dhe anëtarësitë e tua. Shfaq palestrën që dëshiron të shohësh dhe zgjidh cila është kryesore.',
+  'Your gyms were reordered.': 'Renditja e palestrave u ndryshua.',
+  'Your gyms, switch and set your primary gym':
+    'Palestrat e tua, ndërro dhe vendos palestrën kryesore',
+  'Your primary gym is set.': 'Palestra kryesore u vendos.',
+  '{{plan}} starts {{date}}': '{{plan}} fillon më {{date}}',
+  '{{plan}} until {{date}}': '{{plan}} deri më {{date}}',
+  'The server answered in an unexpected way. Check that the app points to the gym server.':
+    'Serveri ktheu një përgjigje të papritur. Kontrollo që aplikacioni lidhet me serverin e palestrës.',
   'No programs for this level.': 'Nuk ka programe për këtë nivel.',
+  'A different account already belongs to this gym.':
+    'Një llogari tjetër i përket tashmë kësaj palestre.',
+  'Choose a gym before exploring others.':
+    'Zgjidh një palestër përpara se të eksplorosh të tjera.',
+  'Explore gyms': 'Eksploro palestrat',
+  'All cities': 'Të gjitha qytetet',
+  'Search cities': 'Kërko qytete',
+  'No cities match your search.': 'Asnjë qytet nuk përputhet me kërkimin.',
+  'Find another gym in your country': 'Gjej një palestër tjetër në vendin tënd',
+  'Gym added. Choose a membership to subscribe.':
+    'Palestra u shtua. Zgjidh një anëtarësi për t’u regjistruar.',
+  'Gym not found in your country.': 'Palestra nuk u gjet në vendin tënd.',
+  'Join and view plans': 'Bashkohu dhe shiko planet',
+  'Join {{gym}}?': 'Të bashkohesh me {{gym}}?',
+  'No other gyms are available in your country right now.':
+    'Nuk ka palestra të tjera të disponueshme në vendin tënd tani.',
+  'No other gyms in {{city}}. Try another city.':
+    'Nuk ka palestra të tjera në {{city}}. Provo një qytet tjetër.',
+  'Other gyms in {{country}}. Join one to see its membership plans.':
+    'Palestra të tjera në {{country}}. Bashkohu me njërën për të parë planet e anëtarësisë.',
+  'You already belong to this gym.': 'Je tashmë anëtar i kësaj palestre.',
+  'Your account will be added to this gym. Memberships and balances stay separate for each gym.':
+    'Llogaria jote do të shtohet në këtë palestër. Anëtarësitë dhe balancat mbeten të ndara për çdo palestër.',
 };

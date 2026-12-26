@@ -5,6 +5,7 @@ import {
   timingSafeEqual,
 } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
+import { z } from 'zod';
 import { env } from '@/config/env';
 import { ForbiddenError, NotFoundError, ValidationError } from '@/errors';
 import { balanceService } from '@/services/balance';
@@ -56,6 +57,14 @@ export const paymentChallengeService = {
     if (input.kind === 'deposit') {
       await paymentSettingsService.assertBalanceInUse(ctx);
     }
+    const quotedPrice =
+      input.kind === 'membership'
+        ? await membershipService.quotePrice(
+            ctx,
+            input.subscription.planId,
+            input.subscription.offerId
+          )
+        : undefined;
 
     const challengeId = randomUUID();
     const code = randomCode();
@@ -72,7 +81,10 @@ export const paymentChallengeService = {
         gymId: ctx.gymId,
         clientId: ctx.clientId,
         kind: input.kind,
-        payload: input as unknown as Prisma.InputJsonValue,
+        payload: {
+          ...input,
+          ...(quotedPrice === undefined ? {} : { quotedPrice }),
+        } as Prisma.InputJsonValue,
         codeHash: hashCode(challengeId, code),
         expiresAt,
       },
@@ -148,6 +160,9 @@ export const paymentChallengeService = {
       kind: 'membership',
       membership: await membershipService.subscribe(ctx, request.subscription, {
         verified: true,
+        expectedPrice: z
+          .object({ quotedPrice: z.number().positive() })
+          .parse(row.payload).quotedPrice,
       }),
     };
   },

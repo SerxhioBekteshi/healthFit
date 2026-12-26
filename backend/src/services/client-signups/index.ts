@@ -163,12 +163,18 @@ export const clientSignupService = {
       where: { email },
       include: {
         accounts: { where: { providerId: 'credential' }, select: { id: true } },
-        client: { include: { gym: { select: { name: true } } } },
+        clients: {
+          include: { gym: { select: { name: true } } },
+          orderBy: { createdAt: 'asc' },
+          take: 1,
+        },
       },
     });
     if (
       user &&
-      (user.accounts.length > 0 || user.role !== 'client' || !user.client)
+      (user.accounts.length > 0 ||
+        user.role !== 'client' ||
+        user.clients.length === 0)
     ) {
       return { status: 'registered', gymName: null, expiresAt: null };
     }
@@ -178,7 +184,7 @@ export const clientSignupService = {
     return {
       // A user row without a login is a client a gym added; anyone else is new.
       status: user ? 'gym_client' : 'new',
-      gymName: user?.client?.gym.name ?? null,
+      gymName: user?.clients[0]?.gym.name ?? null,
       expiresAt: expiresAt.toISOString(),
     };
   },
@@ -250,13 +256,18 @@ export const clientSignupService = {
             where: { providerId: 'credential' },
             select: { id: true },
           },
-          client: { include: { gym: { select: { name: true } } } },
+          clients: {
+            include: { gym: { select: { name: true } } },
+            orderBy: { createdAt: 'asc' },
+            take: 1,
+          },
         },
       });
+      const firstClient = user?.clients[0];
       if (
         !user ||
         user.role !== 'client' ||
-        !user.client ||
+        !firstClient ||
         user.accounts.length > 0
       ) {
         throw badCode();
@@ -269,7 +280,7 @@ export const clientSignupService = {
           password: passwordHash,
         },
       });
-      return { gymName: user.client.gym.name };
+      return { gymName: firstClient.gym.name };
     });
   },
 

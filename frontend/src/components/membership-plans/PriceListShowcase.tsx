@@ -6,19 +6,23 @@ import { PhotoGallery } from '@/components/membership-plans/PhotoGallery';
 import { PriceMatrix } from '@/components/membership-plans/PriceMatrix';
 import { Icon } from '@/components/ui/Icon';
 import { t } from '@/i18n';
-import type { MembershipPlan, PriceListPhoto } from '@gym/shared/types';
+import type {
+  MembershipPlan,
+  PlanOffer,
+  PriceListPhoto,
+} from '@gym/shared/types';
 
 interface PriceListShowcaseProps {
   plans: MembershipPlan[];
   notes: string[];
   photos: PriceListPhoto[];
   // Omit for a read-only price list; with it every price becomes a subscribe button.
-  onSelectPlan?: (plan: MembershipPlan) => void;
+  onSelectPlan?: (plan: MembershipPlan, offer?: PlanOffer) => void;
   disabled?: boolean;
   renderExtraAction?: (plan: MembershipPlan) => React.ReactNode;
 }
 
-// What a member sees: the standard price table (or the special offer that replaces it), the gym's notes, offers on chosen plans, extras and photos.
+// Optional packages appear above the unchanged standard price list.
 export const PriceListShowcase: React.FC<PriceListShowcaseProps> = ({
   plans,
   notes,
@@ -27,25 +31,20 @@ export const PriceListShowcase: React.FC<PriceListShowcaseProps> = ({
   disabled,
   renderExtraAction,
 }) => {
-  const { priceList, custom } = groupOffers(plans);
+  const offers = groupOffers(plans);
   const action = renderExtraAction ?? (() => null);
-  // Extras already shown in an offer card are not repeated under extras.
-  const inOfferCards = new Set(
-    custom.flatMap((group) => group.plans.map((plan) => plan.id))
-  );
 
   return (
     <div className="space-y-8">
-      <PriceMatrix
-        plans={plans}
-        offer={priceList?.offer}
-        onSelect={onSelectPlan}
-        disabled={disabled}
-      />
-
-      {custom.map((group) => (
-        <OfferPlans key={group.offer.id} group={group} renderAction={action} />
+      {offers.map((group) => (
+        <OfferPlans
+          key={group.offer.id}
+          group={group}
+          onSelect={onSelectPlan}
+          disabled={disabled}
+        />
       ))}
+      <PriceMatrix plans={plans} onSelect={onSelectPlan} disabled={disabled} />
 
       {notes.length > 0 ? (
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -64,9 +63,7 @@ export const PriceListShowcase: React.FC<PriceListShowcaseProps> = ({
       ) : null}
 
       <ExtraPlans
-        plans={plans.filter(
-          (plan) => plan.isActive && !inOfferCards.has(plan.id)
-        )}
+        plans={plans.filter((plan) => plan.isActive)}
         title={t('Passes and extras')}
         renderAction={action}
       />

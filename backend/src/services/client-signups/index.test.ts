@@ -5,7 +5,12 @@ import { ConflictError, NotFoundError, ValidationError } from '@/errors';
 import { clientSignupService } from '@/services/client-signups';
 import { clientService } from '@/services/clients';
 import { communityService } from '@/services/community';
-import type { CommunityContext, TenantContext } from '@/tenant/context';
+import { myGymService } from '@/services/my-gyms';
+import type {
+  CommunityContext,
+  MemberContext,
+  TenantContext,
+} from '@/tenant/context';
 import { createTenantDb } from '@/tenant/scopedDb';
 
 const prisma = new PrismaClient();
@@ -115,13 +120,15 @@ describe('client sign-up', () => {
 
     const user = await prisma.user.findUniqueOrThrow({
       where: { email: 'mira@test.dev' },
-      include: { client: true, accounts: true },
+      include: { clients: true, accounts: true },
     });
+    const client = user.clients[0];
     expect(user.role).toBe('client');
     expect(user.gymId).toBe(gymAId);
-    expect(user.client?.gymId).toBe(gymAId);
-    expect(user.client?.fullName).toBe('Mira Hoxha');
-    expect(user.client?.gender).toBe('female');
+    expect(user.clients).toHaveLength(1);
+    expect(client?.gymId).toBe(gymAId);
+    expect(client?.fullName).toBe('Mira Hoxha');
+    expect(client?.gender).toBe('female');
     expect(
       await verifyPassword({
         hash: user.accounts[0]?.password ?? '',
@@ -315,6 +322,7 @@ describe('community', () => {
     const user = await prisma.user.findUniqueOrThrow({
       where: { email: 'mira@test.dev' },
     });
+
     return {
       user: {
         id: user.id,
@@ -365,14 +373,164 @@ describe('community', () => {
 
     const user = await prisma.user.findUniqueOrThrow({
       where: { id: ctx.user.id },
-      include: { client: true },
+      include: { clients: true },
     });
     expect(user.gymId).toBe(gymBId);
-    expect(user.client).toMatchObject({
+    expect(user.clients[0]).toMatchObject({
       gymId: gymBId,
       fullName: 'Mira Hoxha',
       phone: '+355 69 000 3333',
       gender: 'female',
+    });
+  });
+
+  describe('exploring another gym', () => {
+    const signedInMember = async (): Promise<MemberContext> => {
+      await register({
+        joinCode: (
+          await prisma.gym.findUniqueOrThrow({
+            where: { id: gymBId },
+          })
+        ).joinCode,
+      });
+      const user = await prisma.user.findUniqueOrThrow({
+        where: { email: 'mira@test.dev' },
+      });
+      return {
+        user: {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: 'client',
+          gymId: user.gymId,
+        },
+        db: prisma,
+      };
+    };
+
+    it('defaults to the current city and keeps other countries and inactive gyms out', async () => {
+      const ctx = await signedInMember();
+      await prisma.gym.update({
+        where: { id: gymBId },
+        data: { location: 'Rome' },
+      });
+      const nearby = await prisma.gym.create({
+        data: { name: 'Gym C', country: 'AL', location: 'Rome' },
+      });
+      await prisma.gym.create({
+        data: {
+          name: 'Closed',
+          country: 'AL',
+          location: 'Rome',
+          isActive: false,
+        },
+      });
+      await prisma.gym.create({
+        data: { name: 'Gym D', country: 'AL', location: 'Milan' },
+      });
+
+      const options = await myGymService.explore(ctx);
+      expect(options).toMatchObject({
+        country: 'AL',
+        city: 'Rome',
+        cities: ['Milan', 'Rome'],
+        nextCursor: null,
+      });
+      expect(options.gyms.map((gym) => gym.name)).toEqual(['Gym C']);
+      await expect(
+        myGymService.join(ctx, { gymId: gymAId })
+      ).rejects.toBeInstanceOf(NotFoundError);
+
+      const result = await myGymService.join(ctx, { gymId: nearby.id });
+      expect(result.gyms).toHaveLength(2);
+      expect(result.gyms.find((gym) => gym.isCurrent)?.gymId).toBe(nearby.id);
+      expect(result.needsPrimary).toBe(true);
+      expect(await prisma.user.count()).toBe(1);
+      expect(
+        await prisma.client.count({ where: { userId: ctx.user.id } })
+      ).toBe(2);
+      expect((await myGymService.explore(ctx)).gyms).toHaveLength(0);
+      await expect(
+        myGymService.join(ctx, { gymId: nearby.id })
+      ).rejects.toBeInstanceOf(ConflictError);
+    });
+
+    it('filters another city and pages all cities without repeating gyms', async () => {
+      const ctx = await signedInMember();
+      await prisma.gym.update({
+        where: { id: gymBId },
+        data: { location: 'Rome' },
+      });
+      await prisma.gym.createMany({
+        data: [
+          { name: 'A gym', country: 'AL', location: 'Rome' },
+          { name: 'B gym', country: 'AL', location: 'Milan' },
+          { name: 'C gym', country: 'AL', location: 'Milan' },
+        ],
+      });
+
+      const milan = await myGymService.explore(ctx, { city: 'Milan' });
+      expect(milan.gyms.map((gym) => gym.name)).toEqual(['B gym', 'C gym']);
+      const first = await myGymService.explore(ctx, { city: 'all', limit: 2 });
+      expect(first.gyms.map((gym) => gym.name)).toEqual(['A gym', 'B gym']);
+      expect(first.nextCursor).toBeTruthy();
+      const second = await myGymService.explore(ctx, {
+        city: 'all',
+        limit: 2,
+        cursor: first.nextCursor ?? undefined,
+      });
+      expect(second.gyms.map((gym) => gym.name)).toEqual(['C gym']);
+      expect(second.nextCursor).toBeNull();
+    });
+
+    it('deduplicates city spellings and falls back to all cities when the current city is blank', async () => {
+      const ctx = await signedInMember();
+      await prisma.gym.update({
+        where: { id: gymBId },
+        data: { location: 'Rome' },
+      });
+      await prisma.gym.create({
+        data: { name: 'Gym C', country: 'AL', location: 'rome' },
+      });
+      const nearby = await myGymService.explore(ctx);
+      expect(nearby.city).toBe('Rome');
+      expect(nearby.cities.map((city) => city.toLowerCase())).toEqual([
+        'rome',
+      ]);
+      expect(nearby.gyms.map((gym) => gym.name)).toEqual(['Gym C']);
+
+      await prisma.gym.update({
+        where: { id: gymBId },
+        data: { location: '   ' },
+      });
+      const all = await myGymService.explore(ctx);
+      expect(all.city).toBeNull();
+      expect(all.cities.map((city) => city.toLowerCase())).toEqual(['rome']);
+      expect(all.gyms.map((gym) => gym.name)).toEqual(['Gym C']);
+    });
+
+    it('claims an unlinked profile in the chosen gym instead of duplicating it', async () => {
+      const ctx = await signedInMember();
+      const other = await prisma.gym.create({
+        data: { name: 'Gym C', country: 'AL' },
+      });
+      const unlinked = await prisma.client.create({
+        data: {
+          gymId: other.id,
+          email: ctx.user.email,
+          fullName: 'Mira Hoxha',
+          isActive: false,
+        },
+      });
+      await myGymService.join(ctx, { gymId: other.id });
+      expect(
+        await prisma.client.findUniqueOrThrow({ where: { id: unlinked.id } })
+      ).toMatchObject({
+        userId: ctx.user.id,
+        isActive: true,
+        gender: 'female',
+      });
+      expect(await prisma.client.count({ where: { gymId: other.id } })).toBe(1);
     });
   });
 

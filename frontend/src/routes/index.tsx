@@ -115,10 +115,7 @@ export const router = createBrowserRouter([
           },
           {
             path: '/memberships',
-            ...page(
-              () => import('@/views/gym/memberships/MembershipsPage'),
-              'MembershipsPage'
-            ),
+            element: <Navigate to="/clients" replace />,
           },
           {
             path: '/products',
@@ -200,6 +197,13 @@ export const router = createBrowserRouter([
             ...page(
               () => import('@/views/client/ClientMembershipPage'),
               'ClientMembershipPage'
+            ),
+          },
+          {
+            path: '/client/explore',
+            ...page(
+              () => import('@/views/client/my-gyms/ExploreGymsPage'),
+              'ExploreGymsPage'
             ),
           },
           {

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { ProfileHeader } from '@/components/profile/ProfileHeader';
+import { MyGymsSheet } from '@/components/my-gyms/MyGymsSheet';
 import { ChangePasswordSheet } from '@/components/settings/ChangePasswordSheet';
 import { OptionSheet } from '@/components/settings/OptionSheet';
 import { ListGroup, ListRow } from '@/components/ui/ListRow';
@@ -19,7 +20,7 @@ import {
   type ThemePreference,
 } from '@/theme/preference';
 
-type OpenSheet = 'language' | 'appearance' | 'password' | null;
+type OpenSheet = 'language' | 'appearance' | 'password' | 'gyms' | null;
 
 export default function ProfileScreen(): React.ReactElement {
   const router = useRouter();
@@ -43,6 +44,18 @@ export default function ProfileScreen(): React.ReactElement {
       {user ? <ProfileHeader user={user} /> : null}
 
       <ListGroup>
+        <ListRow
+          icon="business-outline"
+          title={t('My subscriptions')}
+          subtitle={t('Your gyms, switch and set your primary gym')}
+          onPress={() => setSheet('gyms')}
+        />
+        <ListRow
+          icon="compass-outline"
+          title={t('Explore gyms')}
+          subtitle={t('Find another gym in your country')}
+          onPress={() => router.push('/explore')}
+        />
         <ListRow
           icon="wallet-outline"
           title={t('Balance')}
@@ -141,6 +154,7 @@ export default function ProfileScreen(): React.ReactElement {
         onClose={close}
       />
       <ChangePasswordSheet visible={sheet === 'password'} onClose={close} />
+      <MyGymsSheet visible={sheet === 'gyms'} onClose={close} />
     </Screen>
   );
 }

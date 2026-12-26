@@ -12,6 +12,7 @@ export const queryKeys = {
   workoutPrograms: ['workout-programs'] as const,
   gymLocations: ['gym-locations'] as const,
   communityGyms: (country: string) => ['community-gyms', country] as const,
+  myGyms: ['my-gyms'] as const,
   products: ['products'] as const,
   gymJoin: (joinCode: string) => ['gym-join', joinCode] as const,
 };

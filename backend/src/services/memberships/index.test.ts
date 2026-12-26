@@ -60,7 +60,15 @@ beforeEach(async () => {
   expect(process.env.DATABASE_URL).toContain('gym_app_test');
   await wipe();
 
-  gymAId = (await prisma.gym.create({ data: { name: 'Gym A' } })).id;
+  gymAId = (
+    await prisma.gym.create({
+      data: {
+        name: 'Gym A',
+        samePricesForGenders: true,
+        sameLockersForGenders: true,
+      },
+    })
+  ).id;
   gymBId = (await prisma.gym.create({ data: { name: 'Gym B' } })).id;
   ctxA = contextFor(gymAId);
   ctxB = contextFor(gymBId);
@@ -109,6 +117,31 @@ const assign = (
   });
 
 describe('membership plans', () => {
+  it('shares new gym prices and lockers by default so both member genders see a saved grid', async () => {
+    expect(
+      await prisma.gym.findUnique({ where: { id: gymAId } })
+    ).toMatchObject({
+      samePricesForGenders: true,
+      sameLockersForGenders: true,
+    });
+    await membershipPlanService.savePriceGrid(ctxA, {
+      gender: 'male',
+      cells: [{ weeklyVisits: 3, type: 'monthly', price: 4500 }],
+    });
+    await prisma.client.update({
+      where: { id: clientAId },
+      data: { gender: 'female' },
+    });
+    const listed = await membershipPlanService.list({
+      ...ctxA,
+      role: 'client',
+      clientId: clientAId,
+    });
+    expect(listed).toMatchObject([
+      { gender: 'female', weeklyVisits: 3, price: 4500, isActive: true },
+    ]);
+  });
+
   it('stores no visit count for non-visit plans and isolates gyms', async () => {
     const plan = await membershipPlanService.create(ctxA, {
       name: 'Yearly',
@@ -472,7 +505,38 @@ describe('client self-subscription', () => {
     expect(await membershipPlanService.list(asClient(clientAId))).toEqual([]);
   });
 
-  it('shows no plans and blocks subscribing while gender is unset', async () => {
+  it('lets a member without a recorded gender use a shared price list', async () => {
+    const extra = await membershipPlanService.create(ctxA, {
+      name: 'Female visit pack',
+      type: 'visit_based',
+      durationDays: 30,
+      visitCount: 10,
+      gender: 'female',
+      weeklyVisits: 0,
+      price: 100,
+    });
+    const listed = await membershipPlanService.list(asClient(clientAId));
+    expect(listed.map((plan) => plan.id)).toEqual([planAId]);
+    await expect(
+      membershipService.subscribe(
+        asClient(clientAId),
+        { planId: extra.id, paymentMethod: 'card' },
+        { verified: true }
+      )
+    ).rejects.toBeInstanceOf(ValidationError);
+    const membership = await membershipService.subscribe(
+      asClient(clientAId),
+      { planId: planAId, paymentMethod: 'card' },
+      { verified: true }
+    );
+    expect(membership.status).toBe('active');
+  });
+
+  it('shows no plans and blocks subscribing with unset gender when prices differ', async () => {
+    await prisma.gym.update({
+      where: { id: gymAId },
+      data: { samePricesForGenders: false },
+    });
     expect(await membershipPlanService.list(asClient(clientAId))).toEqual([]);
     await expect(
       membershipService.subscribe(

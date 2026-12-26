@@ -1,5 +1,29 @@
 // Greek. Keys are the English texts used in the app; every key must be translated (npm run i18n:check).
 export const el: Record<string, string> = {
+  'Base {{price}}': 'Βασικό {{price}}',
+  'Choose {{name}}': 'Επιλογή {{name}}',
+  'Package price ({{currency}})': 'Τιμή πακέτου ({{currency}})',
+  'Offer is required.': 'Απαιτείται προσφορά.',
+  'Offer not found or no longer available for this plan.':
+    'Η προσφορά δεν βρέθηκε ή δεν είναι πλέον διαθέσιμη για αυτό το πρόγραμμα.',
+  'Offer price must be greater than 0.': 'Η τιμή της προσφοράς πρέπει να είναι μεγαλύτερη από 0.',
+  'Subscribe to {{name}}': 'Εγγραφή στο {{name}}',
+  'The package price has changed. Please start the payment again.':
+    'Η τιμή του πακέτου άλλαξε. Ξεκινήστε ξανά την πληρωμή.',
+  '{{name}} package · {{price}} · valid until {{date}}.':
+    'Πακέτο {{name}} · {{price}} · ισχύει έως {{date}}.',
+  'Create an optional package for these plans. Set a custom price for its perks; the standard plan stays available.':
+    'Δημιουργήστε προαιρετικό πακέτο για αυτά τα προγράμματα. Ορίστε προσαρμοσμένη τιμή για τις παροχές του· το βασικό πρόγραμμα παραμένει διαθέσιμο.',
+  'Subscribe: {{plan}}, {{price}}': 'Εγγραφή: {{plan}}, {{price}}',
+  'Review membership': 'Προβολή συνδρομής',
+  'Review the client profile and memberships.':
+    'Δείτε το προφίλ του πελάτη και τις συνδρομές του.',
+  'Active membership': 'Ενεργή συνδρομή',
+  'All clients': 'Όλοι οι πελάτες',
+  Directory: 'Κατάλογος μελών',
+  Memberships: 'Συνδρομές',
+  Pricing: 'Τιμές',
+  'Filter by membership': 'Φίλτρο ανά συνδρομή',
   'Your credit does not cover this plan and your gym does not take card payments. Ask the gym counter to add credit or to take your payment in cash.':
     'Η πίστωσή σου δεν καλύπτει αυτό το πλάνο και το γυμναστήριό σου δεν δέχεται πληρωμές με κάρτα. Ζήτα από τη ρεσεψιόν να προσθέσει πίστωση ή να δεχτεί την πληρωμή σε μετρητά.',
   Button: 'Κουμπί',
@@ -501,8 +525,6 @@ export const el: Record<string, string> = {
     'Συμπληρώστε τα στοιχεία του διαχειριστή γυμναστηρίου και αποθηκεύστε τις αλλαγές.',
   'Fill in gym details and save your changes.':
     'Συμπληρώστε τα στοιχεία του γυμναστηρίου και αποθηκεύστε τις αλλαγές.',
-  'Fill the cells you sell. Longer terms show how much members save against the monthly price.':
-    'Συμπληρώστε τα κελιά που πουλάτε. Οι μεγαλύτερες διάρκειες δείχνουν πόσο εξοικονομούν τα μέλη σε σχέση με τη μηνιαία τιμή.',
   Filter: 'Φίλτρο',
   'Filter ({{n}})': 'Φίλτρο ({{n}})',
   'Filter by status': 'Φιλτράρισμα ανά κατάσταση',
@@ -801,8 +823,6 @@ export const el: Record<string, string> = {
   'Price cannot be negative.': 'Η τιμή δεν μπορεί να είναι αρνητική.',
   'Price is too high.': 'Η τιμή είναι πολύ υψηλή.',
   'Price list': 'Τιμοκατάλογος',
-  'Price list for {{gender}}. Tap a price to subscribe with your credit or card.':
-    'Τιμοκατάλογος για {{gender}}. Πατήστε μια τιμή για να κάνετε συνδρομή με πίστωση ή κάρτα.',
   'Price list saved.': 'Ο τιμοκατάλογος αποθηκεύτηκε.',
   'Price must be a number.': 'Η τιμή πρέπει να είναι αριθμός.',
   'Prices for': 'Τιμές για',
@@ -918,6 +938,8 @@ export const el: Record<string, string> = {
     'Ορίστε κατηγορία, φωτογραφία, τιμή και απόθεμα.',
   'Set the standard price list your members see: a price for every weekly frequency and term, per gender.':
     'Ορίστε τον βασικό τιμοκατάλογο που βλέπουν τα μέλη σας: μια τιμή για κάθε εβδομαδιαία συχνότητα και διάρκεια, ανά φύλο.',
+  'Set the standard price list your members see: one price for every weekly frequency and term, for both men and women.':
+    'Ορίστε τον βασικό τιμοκατάλογο που βλέπουν τα μέλη σας: μία τιμή για κάθε εβδομαδιαία συχνότητα και διάρκεια, για άνδρες και γυναίκες.',
   'Set weekly volume and design each training day.':
     'Ορίστε τον εβδομαδιαίο όγκο και σχεδιάστε κάθε ημέρα προπόνησης.',
   Sets: 'Σετ',
@@ -957,7 +979,6 @@ export const el: Record<string, string> = {
     'Η κατάσταση του μέλους προσωπικού ενημερώθηκε.',
   'Staff member updated.': 'Το μέλος προσωπικού ενημερώθηκε.',
   'Standard subscriptions': 'Βασικές συνδρομές',
-  'Standard subscriptions - {{gender}}': 'Βασικές συνδρομές - {{gender}}',
   'Start Date': 'Ημερομηνία έναρξης',
   'Start camera scan': 'Έναρξη σάρωσης με κάμερα',
   'Start the payment again.': 'Ξεκινήστε ξανά την πληρωμή.',
@@ -1386,8 +1407,10 @@ export const el: Record<string, string> = {
     'Προσθέστε τουλάχιστον ένα πακέτο στην προσφορά.',
   'Add the plans this offer applies to.':
     'Προσθέστε τα πακέτα στα οποία ισχύει η προσφορά.',
-  'Adds every visible plan with the discount taken off its regular price. Change any price after.':
-    'Προσθέτει κάθε ορατό πακέτο με την έκπτωση αφαιρεμένη από την κανονική τιμή. Στη συνέχεια αλλάξτε όποια τιμή θέλετε.',
+  'Enter a discount between 1% and 99%.': 'Εισαγάγετε έκπτωση από 1% έως 99%.',
+  'Apply discount to selected plans': 'Εφαρμογή έκπτωσης στα επιλεγμένα πακέτα',
+  'New plans use this discount. Apply it again to update selected plans, or edit their prices directly.':
+    'Τα νέα πακέτα χρησιμοποιούν αυτή την έκπτωση. Εφαρμόστε την ξανά στα επιλεγμένα πακέτα ή αλλάξτε απευθείας τις τιμές.',
   'Create offer': 'Δημιουργία προσφοράς',
   'Delete offer': 'Διαγραφή προσφοράς',
   'Delete {{name}}': 'Διαγραφή του {{name}}',
@@ -1433,6 +1456,21 @@ export const el: Record<string, string> = {
   '{{name}}: {{price}} instead of {{regular}}, until {{date}}.':
     '{{name}}: {{price}} αντί για {{regular}}, έως {{date}}.',
   'Special offer': 'Ειδική προσφορά',
+  'Offer colours': 'Χρώματα προσφοράς',
+  'Silver & Gold': 'Ασημί και Χρυσό',
+  'Emerald & Champagne': 'Σμαραγδί και Σαμπανί',
+  'Sapphire & Copper': 'Ζαφειρί και Χάλκινο',
+  'Choose an offer palette.': 'Επιλέξτε παλέτα προσφοράς.',
+  'Offer palettes require the custom domain add-on.':
+    'Οι παλέτες προσφορών απαιτούν το πρόσθετο προσαρμοσμένου τομέα.',
+  'Included in this offer': 'Περιλαμβάνονται σε αυτή την προσφορά',
+  'Included perk {{number}}': 'Παροχή {{number}}',
+  'e.g. Unlimited drinks': 'π.χ. Απεριόριστα ποτά',
+  'Remove included perk': 'Αφαίρεση παροχής',
+  'Add included perk': 'Προσθήκη παροχής',
+  'Included perk cannot be empty.': 'Η παροχή δεν μπορεί να είναι κενή.',
+  'Included perk is too long.': 'Η παροχή είναι πολύ μεγάλη.',
+  'Too many included perks.': 'Πάρα πολλές παροχές.',
   'Valid {{from}} to {{to}}': 'Ισχύει από {{from}} έως {{to}}',
   'A locker in use cannot be removed.':
     'Ένα ντουλάπι σε χρήση δεν μπορεί να αφαιρεθεί.',
@@ -1581,8 +1619,6 @@ export const el: Record<string, string> = {
   'Changing room': 'Αποδυτήριο',
   'Choose how members get in and lock their lockers.':
     'Επιλέξτε πώς μπαίνουν τα μέλη και πώς κλειδώνουν τα ντουλάπια τους.',
-  'Fill the cells you sell. Saved prices apply to both men and women, since your gym keeps them the same.':
-    'Συμπληρώστε τα κελιά που πουλάτε. Οι αποθηκευμένες τιμές ισχύουν και για άντρες και γυναίκες, αφού το γυμναστήριό σας τους κρατάει ίδιους.',
   'Lock lockers with a card': 'Κλείδωμα ντουλαπιών με κάρτα',
   'Locking lockers with a card needs member cards turned on.':
     'Το κλείδωμα με κάρτα απαιτεί ενεργοποιημένες κάρτες μελών.',
@@ -1827,6 +1863,60 @@ export const el: Record<string, string> = {
   'Sent to {{email}}.': 'Στάλθηκε στο {{email}}.',
   'Gym shop': 'Κατάστημα γυμναστηρίου',
   'Buy {{name}}?': 'Αγορά {{name}};',
+  'Choose your primary gym': 'Επίλεξε το κύριο γυμναστήριό σου',
+  'Could not load your gyms. Please try again.':
+    'Δεν φορτώθηκαν τα γυμναστήριά σου. Δοκίμασε ξανά.',
+  'Decide later': 'Απόφαση αργότερα',
+  'Gym #{{rank}}': 'Γυμναστήριο #{{rank}}',
+  'My subscriptions': 'Οι συνδρομές μου',
+  'No active membership': 'Καμία ενεργή συνδρομή',
+  'Now showing this gym.': 'Εμφανίζεται τώρα αυτό το γυμναστήριο.',
+  Order: 'Σειρά',
+  'Order of {{gym}}': 'Σειρά του {{gym}}',
+  Primary: 'Κύριο',
+  Secondary: 'Δευτερεύον',
+  'Set as primary': 'Ορισμός ως κύριο',
+  'Show this gym': 'Εμφάνιση αυτού του γυμναστηρίου',
+  'Showing now': 'Εμφανίζεται',
+  Third: 'Τρίτο',
+  'You are a member of several gyms. Which one do you want to show as your primary gym? You can change it any time in My subscriptions.':
+    'Είσαι μέλος σε περισσότερα γυμναστήρια. Ποιο θέλεις να εμφανίζεται ως κύριο γυμναστήριο; Μπορείς να το αλλάξεις οποτεδήποτε στις Οι συνδρομές μου.',
+  'You are not a member of that gym.':
+    'Δεν είσαι μέλος αυτού του γυμναστηρίου.',
+  'Your gyms and memberships. Show the gym you want to see, and choose which one is primary.':
+    'Τα γυμναστήριά σου και οι συνδρομές σου. Εμφάνισε το γυμναστήριο που θέλεις να βλέπεις και διάλεξε ποιο είναι το κύριο.',
+  'Your gyms were reordered.': 'Η σειρά των γυμναστηρίων σου άλλαξε.',
+  'Your gyms, switch and set your primary gym':
+    'Τα γυμναστήριά σου: άλλαξε και όρισε το κύριο',
+  'Your primary gym is set.': 'Το κύριο γυμναστήριο ορίστηκε.',
+  '{{plan}} starts {{date}}': '{{plan}} ξεκινά στις {{date}}',
+  '{{plan}} until {{date}}': '{{plan}} έως {{date}}',
+  'The server answered in an unexpected way. Check that the app points to the gym server.':
+    'Ο διακομιστής απάντησε απροσδόκητα. Έλεγξε ότι η εφαρμογή συνδέεται με τον διακομιστή του γυμναστηρίου.',
   'No programs for this level.':
     'Δεν υπάρχουν προγράμματα για αυτό το επίπεδο.',
+  'A different account already belongs to this gym.':
+    'Ένας άλλος λογαριασμός ανήκει ήδη σε αυτό το γυμναστήριο.',
+  'Choose a gym before exploring others.':
+    'Επίλεξε ένα γυμναστήριο πριν εξερευνήσεις άλλα.',
+  'Explore gyms': 'Εξερεύνησε γυμναστήρια',
+  'All cities': 'Όλες οι πόλεις',
+  'Search cities': 'Αναζήτηση πόλεων',
+  'No cities match your search.':
+    'Καμία πόλη δεν ταιριάζει στην αναζήτησή σου.',
+  'Find another gym in your country': 'Βρες άλλο γυμναστήριο στη χώρα σου',
+  'Gym added. Choose a membership to subscribe.':
+    'Το γυμναστήριο προστέθηκε. Επίλεξε συνδρομή.',
+  'Gym not found in your country.': 'Δεν βρέθηκε γυμναστήριο στη χώρα σου.',
+  'Join and view plans': 'Εγγραφή και προβολή προγραμμάτων',
+  'Join {{gym}}?': 'Να εγγραφείς στο {{gym}};',
+  'No other gyms are available in your country right now.':
+    'Δεν υπάρχουν άλλα διαθέσιμα γυμναστήρια στη χώρα σου αυτή τη στιγμή.',
+  'No other gyms in {{city}}. Try another city.':
+    'Δεν υπάρχουν άλλα γυμναστήρια στην πόλη {{city}}. Δοκίμασε άλλη πόλη.',
+  'Other gyms in {{country}}. Join one to see its membership plans.':
+    'Άλλα γυμναστήρια στη χώρα {{country}}. Εγγράψου σε ένα για να δεις τις συνδρομές του.',
+  'You already belong to this gym.': 'Είσαι ήδη μέλος αυτού του γυμναστηρίου.',
+  'Your account will be added to this gym. Memberships and balances stay separate for each gym.':
+    'Ο λογαριασμός σου θα προστεθεί σε αυτό το γυμναστήριο. Οι συνδρομές και τα υπόλοιπα παραμένουν ξεχωριστά ανά γυμναστήριο.',
 };

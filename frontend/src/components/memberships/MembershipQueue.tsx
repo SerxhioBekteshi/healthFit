@@ -85,6 +85,14 @@ export const MembershipQueue: React.FC<MembershipQueueProps> = ({
                 </Badge>
               </p>
               <p className="mt-1 text-sm tabular-nums text-bone/60">
+                {membership.offerName ? (
+                  <span className="mb-1 block font-medium text-bone">
+                    {membership.offerName}
+                    {membership.offerInclusions.length > 0
+                      ? ` · ${membership.offerInclusions.join(' · ')}`
+                      : ''}
+                  </span>
+                ) : null}
                 {t('Starts {{start}} · Ends {{end}}', {
                   start: formatDay(membership.startDate),
                   end: formatDay(membership.endDate),

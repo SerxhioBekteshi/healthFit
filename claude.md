@@ -101,3 +101,4 @@ npm run db:seed        # seed demo data
 2. Keep changes small and scoped to the request
 3. Follow the matching `.github/instructions/*.instructions.md`
 4. Use `.github/skills/SKILLS.md` for templates
+5. Never send real emails: `sendMail` only sends when `MAIL_ENABLED=true` (off by default); do not enable it or trigger sign-up/invite mail with real-looking addresses

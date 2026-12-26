@@ -8,14 +8,17 @@ import { useThemedStyles, type Theme } from '@/theme';
 import { planTerms, weeklyVisitsLabel } from '@/utils/labels';
 import { describePlan } from '@/utils/memberships';
 import { buildPriceList, savingPercent } from '@/utils/plans';
-import type { MembershipPlan } from '@gym/shared/types';
+import type {
+  MembershipChoice,
+  MembershipPlan,
+} from '@gym/shared/types';
 import { PlanOption } from './PlanOption';
 
 interface PlanPickerProps {
   plans: MembershipPlan[];
   // A pending membership blocks buying another one.
   disabled?: boolean;
-  onSelect: (plan: MembershipPlan) => void;
+  onSelect: (choice: MembershipChoice) => void;
 }
 
 const createStyles = (theme: Theme) =>
@@ -61,7 +64,7 @@ export const PlanPicker: React.FC<PlanPickerProps> = ({
                 title={term.label}
                 savingPercent={savingPercent(plan, monthly)}
                 disabled={disabled}
-                onPress={onSelect}
+                onPress={(plan) => onSelect({ plan, offer: null })}
               />
             ) : null;
           })}
@@ -80,7 +83,7 @@ export const PlanPicker: React.FC<PlanPickerProps> = ({
               plan={plan}
               title={plan.name || describePlan(plan)}
               disabled={disabled}
-              onPress={onSelect}
+              onPress={(plan) => onSelect({ plan, offer: null })}
             />
           ))}
         </>

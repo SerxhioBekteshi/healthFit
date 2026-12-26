@@ -97,6 +97,8 @@ const toDto = (row: GymWithAdmins, locked: boolean): Gym => ({
 // The custom domain is handled separately: it needs the add-on and its own verification.
 const toData = ({ customDomain: _customDomain, ...input }: GymFormValues) => ({
   ...input,
+  samePricesForGenders: true,
+  sameLockersForGenders: true,
   // The currency always follows the country; it is never sent by the client.
   currency: COUNTRY_CURRENCIES[input.country],
   // Empty strings would collide on the unique index.

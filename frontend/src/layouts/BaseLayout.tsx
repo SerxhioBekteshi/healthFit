@@ -5,6 +5,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ChangePasswordDrawer } from './ChangePasswordDrawer';
 import { SidebarNav } from './SidebarNav';
 import { UserMenu } from './UserMenu';
+import { MyGymsDrawer } from '@/components/my-gyms/MyGymsDrawer';
+import { PrimaryGymDialog } from '@/components/my-gyms/PrimaryGymDialog';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { BrandName } from '@/components/ui/BrandName';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
@@ -44,9 +46,12 @@ export const BaseLayout: React.FC<BaseLayoutProps> = ({
   const queryClient = useQueryClient();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [myGymsOpen, setMyGymsOpen] = useState(false);
   const { collapsed, toggleCollapsed } = useSidebarCollapsed();
   const { user } = useSession();
   const items = navigation ?? navigationByRole[role];
+  // A client who has joined at least one gym; community members have nothing to switch yet.
+  const isGymMember = role === 'client' && user?.gymId != null;
 
   useEffect(() => {
     setMobileOpen(false);
@@ -202,6 +207,7 @@ export const BaseLayout: React.FC<BaseLayoutProps> = ({
               userName={userName}
               userEmail={userEmail}
               role={role}
+              onMyGyms={isGymMember ? () => setMyGymsOpen(true) : undefined}
               onChangePassword={() => setPasswordOpen(true)}
               onLogout={onLogout}
             />
@@ -233,6 +239,15 @@ export const BaseLayout: React.FC<BaseLayoutProps> = ({
         isOpen={passwordOpen}
         onClose={() => setPasswordOpen(false)}
       />
+      {isGymMember ? (
+        <>
+          <MyGymsDrawer
+            isOpen={myGymsOpen}
+            onClose={() => setMyGymsOpen(false)}
+          />
+          <PrimaryGymDialog />
+        </>
+      ) : null}
     </div>
   );
 };

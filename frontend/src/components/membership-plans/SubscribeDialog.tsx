@@ -10,10 +10,11 @@ import { usePaymentSettings } from '@/hooks/payment-settings';
 import { msg, t, translated } from '@/i18n';
 import { planTerms, weeklyVisitsLabel } from '@/utils/constants/labels';
 import { formatDay, formatMoney } from '@/utils/format';
-import { nextStart, planPrice } from '@/utils/memberships';
+import { nextStart } from '@/utils/memberships';
 import type {
   CardSummary,
   Membership,
+  MembershipChoice,
   MembershipPlan,
 } from '@gym/shared/types';
 import type { SubscribeMembershipValues } from '@gym/shared/validation/memberships';
@@ -27,7 +28,7 @@ export interface SubscribeResult {
 
 interface SubscribeDialogProps {
   // The plan the client tapped; null keeps the dialog closed.
-  plan: MembershipPlan | null;
+  selection: MembershipChoice | null;
   onClose: () => void;
   onResult: (result: SubscribeResult) => void;
 }
@@ -62,10 +63,13 @@ export const describePlan = (plan: MembershipPlan): string => {
 
 // Pay with credit or card; shared by every place a client can subscribe.
 export const SubscribeDialog: React.FC<SubscribeDialogProps> = ({
-  plan,
+  selection,
   onClose,
   onResult,
 }) => {
+  const plan = selection?.plan ?? null;
+  const offer = selection?.offer ?? null;
+  const price = offer?.price ?? plan?.price ?? 0;
   const { balance } = useBalance();
   const { memberships, subscribeMembership } = useMemberships();
   const payment = usePaymentChallenge();
@@ -73,7 +77,7 @@ export const SubscribeDialog: React.FC<SubscribeDialogProps> = ({
   const [card, setCard] = useState<CardSummary | null>(null);
   const [cardAttempted, setCardAttempted] = useState(false);
 
-  const canPayWithBalance = plan ? balance >= planPrice(plan) : false;
+  const canPayWithBalance = plan ? balance >= price : false;
   const start = nextStart(memberships);
   // The gym decides which of the two online ways are open.
   const { settings } = usePaymentSettings();
@@ -120,12 +124,12 @@ export const SubscribeDialog: React.FC<SubscribeDialogProps> = ({
           ? t(
               'You are subscribed: {{plan}}. Starts {{start}} and ends {{end}}.',
               {
-                plan: describePlan(plan),
+                plan: offer?.name ?? describePlan(plan),
                 start: formatDay(membership.startDate),
                 end: formatDay(membership.endDate),
               }
             )
-          : t('You are subscribed: {{plan}}.', { plan: describePlan(plan) }),
+          : t('You are subscribed: {{plan}}.', { plan: offer?.name ?? describePlan(plan) }),
       });
     }
     close();
@@ -143,7 +147,12 @@ export const SubscribeDialog: React.FC<SubscribeDialogProps> = ({
       try {
         await payment.start.mutateAsync({
           kind: 'membership',
-          subscription: { planId: plan.id, paymentMethod: 'card', card },
+          subscription: {
+            planId: plan.id,
+            ...(offer ? { offerId: offer.id } : {}),
+            paymentMethod: 'card',
+            card,
+          },
         });
       } catch (error) {
         failed(error);
@@ -154,6 +163,7 @@ export const SubscribeDialog: React.FC<SubscribeDialogProps> = ({
     try {
       const membership = await subscribeMembership.mutateAsync({
         planId: plan.id,
+        ...(offer ? { offerId: offer.id } : {}),
         paymentMethod: method,
       });
       subscribed(membership);
@@ -181,16 +191,18 @@ export const SubscribeDialog: React.FC<SubscribeDialogProps> = ({
   return (
     <>
       <Modal
-        isOpen={plan !== null && payment.challenge === null}
+        isOpen={selection !== null && payment.challenge === null}
         title={
-          plan
+          offer
+            ? t('Subscribe to {{name}}', { name: offer.name })
+            : plan
             ? t('Subscribe: {{plan}}', { plan: describePlan(plan) })
             : t('Subscribe')
         }
         description={
           plan
             ? t('Total {{amount}}. Choose how to pay.', {
-                amount: formatMoney(planPrice(plan)),
+                amount: formatMoney(price),
               })
             : ''
         }
@@ -212,13 +224,12 @@ export const SubscribeDialog: React.FC<SubscribeDialogProps> = ({
           </>
         }
       >
-        {plan?.offer ? (
+        {offer ? (
           <p className="mb-3 rounded-lg border border-signal/30 bg-signal/10 px-3 py-2.5 text-sm text-signal">
-            {t('{{name}}: {{price}} instead of {{regular}}, until {{date}}.', {
-              name: plan.offer.name,
-              price: formatMoney(plan.offer.price),
-              regular: formatMoney(plan.price),
-              date: formatDay(plan.offer.endDate),
+            {t('{{name}} package · {{price}} · valid until {{date}}.', {
+              name: offer.name,
+              price: formatMoney(offer.price),
+              date: formatDay(offer.endDate),
             })}
           </p>
         ) : null}

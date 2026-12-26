@@ -7,7 +7,7 @@ const DAY_MS = 86_400_000;
 
 // What a member pays for the plan today: the offer price while an offer is valid.
 export const planPrice = (plan: MembershipPlan): number =>
-  plan.offer?.price ?? plan.price;
+  plan.price;
 
 // "3x per week, 6 months" or "1 visit, valid 1 day".
 export const describePlan = (plan: MembershipPlan): string => {

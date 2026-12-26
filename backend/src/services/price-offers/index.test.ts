@@ -6,8 +6,12 @@ import { membershipPlanService } from '@/services/membership-plans';
 import { membershipService } from '@/services/memberships';
 import { priceOfferService } from '@/services/price-offers';
 import { ledger } from '@/services/ledger';
-import { NotFoundError, ValidationError } from '@/errors';
-import type { PriceOfferFormValues } from '@gym/shared/validation/price-offers';
+import { paymentChallengeService } from '@/services/payment-challenges';
+import { ForbiddenError, NotFoundError, ValidationError } from '@/errors';
+import {
+  priceOfferFormSchema,
+  type PriceOfferFormValues,
+} from '@gym/shared/validation/price-offers';
 
 const prisma = new PrismaClient();
 
@@ -40,6 +44,8 @@ const offer = (
   overrides: Partial<PriceOfferFormValues> = {}
 ): PriceOfferFormValues => ({
   name: 'New Year',
+  inclusions: [],
+  paletteId: 'silver_gold',
   startDate: isoDay(-3),
   endDate: isoDay(3),
   items: [{ planId: monthlyId, price: 30 }],
@@ -57,9 +63,11 @@ const planInput = (name: string, price: number, durationDays: number) => ({
 });
 
 const wipe = async (): Promise<void> => {
+  await prisma.paymentChallenge.deleteMany();
   await prisma.balanceTransaction.deleteMany();
   await prisma.membership.deleteMany();
   await prisma.priceOffer.deleteMany();
+  await prisma.gymSubscription.deleteMany();
   await prisma.membershipPlan.deleteMany();
   await prisma.client.deleteMany();
   await prisma.gym.deleteMany();
@@ -97,11 +105,69 @@ const priceOf = async (planId: string) =>
   (await membershipPlanService.list(ctxA)).find((plan) => plan.id === planId);
 
 describe('priceOfferService', () => {
-  it("only accepts prices lower than the regular price, for the gym's own plans", async () => {
+  it('only lets gyms with the custom domain add-on use other palettes, and hides them when it ends', async () => {
+    const decorated = offer({ paletteId: 'emerald_champagne' });
+    await expect(
+      priceOfferService.create(ctxA, decorated)
+    ).rejects.toBeInstanceOf(ForbiddenError);
+    const subscription = await prisma.gymSubscription.create({
+      data: {
+        gymId: ctxA.gymId,
+        planName: 'Pro',
+        cycle: 'monthly',
+        price: '100.00',
+        customDomainPrice: '9.00',
+        status: 'active',
+        startDate: new Date(),
+        currentPeriodEnd: new Date(),
+        nextPaymentDue: new Date(),
+      },
+    });
+    const created = await priceOfferService.create(ctxA, decorated);
+    expect((await priceOf(monthlyId))?.offers[0]?.paletteId).toBe(
+      decorated.paletteId
+    );
+    await prisma.gymSubscription.update({
+      where: { id: subscription.id },
+      data: { customDomainPrice: null },
+    });
+    expect((await priceOf(monthlyId))?.offers[0]?.paletteId).toBe(
+      'silver_gold'
+    );
+    await expect(
+      priceOfferService.update(ctxA, created.id, decorated)
+    ).rejects.toBeInstanceOf(ForbiddenError);
+    await priceOfferService.update(ctxA, created.id, offer());
+    await prisma.gymSubscription.update({
+      where: { id: subscription.id },
+      data: { customDomainPrice: '9.00' },
+    });
+    expect((await priceOf(monthlyId))?.offers[0]?.paletteId).toBe(
+      decorated.paletteId
+    );
+  });
+
+  it('trims inclusions and rejects empty or excessive perks', () => {
+    const valid = (inclusions: string[]) =>
+      priceOfferFormSchema.safeParse(offer({ inclusions })).success;
+    expect(
+      priceOfferFormSchema.parse(offer({ inclusions: [' Unlimited drinks '] }))
+        .inclusions
+    ).toEqual(['Unlimited drinks']);
+    expect(valid(['  '])).toBe(false);
+    expect(valid(Array(13).fill('Drink'))).toBe(false);
+  });
+
+  it("accepts premium prices but rejects nonpositive prices and another gym's plans", async () => {
+    const premium = await priceOfferService.create(
+      ctxA,
+      offer({ items: [{ planId: monthlyId, price: 50 }] })
+    );
+    expect(premium.items[0].price).toBe(50);
     await expect(
       priceOfferService.create(
         ctxA,
-        offer({ items: [{ planId: monthlyId, price: 40 }] })
+        offer({ items: [{ planId: monthlyId, price: 0 }] })
       )
     ).rejects.toBeInstanceOf(ValidationError);
     await expect(
@@ -110,7 +176,7 @@ describe('priceOfferService', () => {
         offer({ items: [{ planId: otherGymPlanId, price: 10 }] })
       )
     ).rejects.toBeInstanceOf(NotFoundError);
-    expect(await priceOfferService.list(ctxA)).toEqual([]);
+    expect(await priceOfferService.list(ctxA)).toHaveLength(1);
   });
 
   it('derives the status from the dates and the pause switch', async () => {
@@ -132,11 +198,21 @@ describe('priceOfferService', () => {
     expect(paused.status).toBe('paused');
   });
 
-  it('shows the lowest valid offer on the plan and ignores the others', async () => {
-    await priceOfferService.create(ctxA, offer());
-    await priceOfferService.create(
+  it('shows every currently valid package without replacing the standard plan', async () => {
+    const premium = await priceOfferService.create(
       ctxA,
-      offer({ name: 'Flash', items: [{ planId: monthlyId, price: 25 }] })
+      offer({
+        inclusions: ['Locker access'],
+        items: [{ planId: monthlyId, price: 50 }],
+      })
+    );
+    const discount = await priceOfferService.create(
+      ctxA,
+      offer({
+        name: 'Flash',
+        inclusions: ['Unlimited drinks'],
+        items: [{ planId: monthlyId, price: 25 }],
+      })
     );
     await priceOfferService.create(
       ctxA,
@@ -144,65 +220,220 @@ describe('priceOfferService', () => {
     );
     const plan = await priceOf(monthlyId);
     expect(plan?.price).toBe(40);
-    expect(plan?.offer).toMatchObject({ name: 'Flash', price: 25 });
-    expect((await priceOf(yearlyId))?.offer).toBeNull();
+    expect(plan?.offers).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: premium.id,
+          price: 50,
+          inclusions: ['Locker access'],
+        }),
+        expect.objectContaining({
+          id: discount.id,
+          price: 25,
+          inclusions: ['Unlimited drinks'],
+        }),
+      ])
+    );
+    expect(plan?.offers).toHaveLength(2);
+    expect((await priceOf(yearlyId))?.offers).toEqual([]);
+    const clientCtx: TenantContext = {
+      ...ctxA,
+      role: 'client',
+      clientId,
+      user: { ...ctxA.user, role: 'client' },
+    };
+    const clientPlan = (await membershipPlanService.list(clientCtx)).find(
+      (item) => item.id === monthlyId
+    );
+    expect(clientPlan?.offers.map((item) => item.id)).toEqual(
+      expect.arrayContaining([premium.id, discount.id])
+    );
   });
 
-  it('charges the offer price while it is valid and the regular price after', async () => {
-    const created = await priceOfferService.create(ctxA, offer());
+  it('charges only an explicitly selected package, then snapshots its perks', async () => {
+    const premiumPlan = await membershipPlanService.create(ctxA, {
+      ...planInput('6x weekly', 450, 30),
+      weeklyVisits: 6,
+    });
+    const created = await priceOfferService.create(
+      ctxA,
+      offer({
+        name: 'Premium Gold',
+        inclusions: ['Unlimited drinks'],
+        items: [{ planId: premiumPlan.id, price: 500 }],
+      })
+    );
     const bought = await membershipService.create(ctxA, {
       clientId,
-      planId: monthlyId,
+      planId: premiumPlan.id,
       startDate: isoDay(0),
       paymentMethod: 'cash',
     });
-    expect(bought.price).toBe(30);
+    expect(bought.price).toBe(450);
 
     await prisma.balanceTransaction.create({
       data: {
         gymId: ctxA.gymId,
         clientId,
         type: 'deposit',
-        amount: '100.00',
+        amount: '1000.00',
         paymentMethod: 'cash',
         providerStatus: 'paid',
       },
     });
     await membershipService.create(ctxA, {
       clientId,
-      planId: monthlyId,
+      planId: premiumPlan.id,
+      offerId: created.id,
       startDate: isoDay(0),
       paymentMethod: 'balance',
     });
-    expect((await ledger.balance(ctxA.db, clientId)).toNumber()).toBe(70);
+    expect((await ledger.balance(ctxA.db, clientId)).toNumber()).toBe(500);
+    const purchased = (await membershipService.list(ctxA)).find(
+      (item) => item.offerName
+    );
+    expect(purchased).toMatchObject({
+      price: 500,
+      offerName: 'Premium Gold',
+      offerInclusions: ['Unlimited drinks'],
+    });
 
     await priceOfferService.setActive(ctxA, created.id, false);
-    const regular = await membershipService.create(ctxA, {
+    await expect(
+      membershipService.create(ctxA, {
+        clientId,
+        planId: premiumPlan.id,
+        offerId: created.id,
+        startDate: isoDay(0),
+        paymentMethod: 'cash',
+      })
+    ).rejects.toBeInstanceOf(NotFoundError);
+    expect(
+      (await membershipService.list(ctxA)).find(
+        (item) => item.id === purchased?.id
+      )?.offerInclusions
+    ).toEqual(['Unlimited drinks']);
+  });
+
+  it('rejects wrong-plan, wrong-gym, future and expired packages at purchase', async () => {
+    const current = await priceOfferService.create(ctxA, offer());
+    const future = await priceOfferService.create(
+      ctxA,
+      offer({ startDate: isoDay(10), endDate: isoDay(20) })
+    );
+    const expired = await priceOfferService.create(
+      ctxA,
+      offer({ startDate: isoDay(-20), endDate: isoDay(-10) })
+    );
+    const otherGym = await priceOfferService.create(
+      ctxB,
+      offer({ items: [{ planId: otherGymPlanId, price: 10 }] })
+    );
+    for (const [planId, offerId] of [
+      [yearlyId, current.id],
+      [monthlyId, future.id],
+      [monthlyId, expired.id],
+      [monthlyId, otherGym.id],
+      [monthlyId, 'missing'],
+    ]) {
+      await expect(
+        membershipService.create(ctxA, {
+          clientId,
+          planId,
+          offerId,
+          startDate: isoDay(0),
+          paymentMethod: 'cash',
+        })
+      ).rejects.toBeInstanceOf(NotFoundError);
+    }
+    expect(await membershipService.list(ctxA)).toEqual([]);
+  });
+
+  it('verifies card purchases at the quoted package price, not a later changed price', async () => {
+    const premium = await priceOfferService.create(
+      ctxA,
+      offer({
+        name: 'Premium Gold',
+        inclusions: ['Unlimited drinks'],
+        items: [{ planId: monthlyId, price: 50 }],
+      })
+    );
+    const clientCtx: TenantContext = {
+      ...ctxA,
+      role: 'client',
       clientId,
-      planId: monthlyId,
-      startDate: isoDay(0),
-      paymentMethod: 'cash',
-    });
-    expect(regular.price).toBe(40);
+      user: { ...ctxA.user, role: 'client', id: 'member' },
+    };
+    const input = {
+      kind: 'membership' as const,
+      subscription: {
+        planId: monthlyId,
+        offerId: premium.id,
+        paymentMethod: 'card' as const,
+        card: { brand: 'visa' as const, last4: '4242' },
+      },
+    };
+    const first = await paymentChallengeService.start(clientCtx, input);
+    const result = await paymentChallengeService.verify(
+      clientCtx,
+      first.challengeId,
+      first.demoCode ?? ''
+    );
+    expect(result.kind).toBe('membership');
+    if (result.kind === 'membership') {
+      expect(result.membership).toMatchObject({
+        price: 50,
+        offerName: 'Premium Gold',
+        offerInclusions: ['Unlimited drinks'],
+      });
+    }
+    const second = await paymentChallengeService.start(clientCtx, input);
+    await priceOfferService.update(
+      ctxA,
+      premium.id,
+      offer({
+        items: [{ planId: monthlyId, price: 60 }],
+      })
+    );
+    await expect(
+      paymentChallengeService.verify(
+        clientCtx,
+        second.challengeId,
+        second.demoCode ?? ''
+      )
+    ).rejects.toBeInstanceOf(ValidationError);
+    expect(await membershipService.list(clientCtx)).toHaveLength(1);
   });
 
   it('replaces the plans when edited, keeps bought prices when deleted and isolates gyms', async () => {
-    const created = await priceOfferService.create(ctxA, offer());
+    const created = await priceOfferService.create(
+      ctxA,
+      offer({ inclusions: ['Unlimited drinks'] })
+    );
     const bought = await membershipService.create(ctxA, {
       clientId,
       planId: monthlyId,
+      offerId: created.id,
       startDate: isoDay(0),
       paymentMethod: 'cash',
     });
 
+    expect(created.inclusions).toEqual(['Unlimited drinks']);
     const edited = await priceOfferService.update(
       ctxA,
       created.id,
-      offer({ items: [{ planId: yearlyId, price: 350 }] })
+      offer({
+        inclusions: ['Locker access'],
+        items: [{ planId: yearlyId, price: 350 }],
+      })
     );
+    expect(edited.inclusions).toEqual(['Locker access']);
+    expect((await priceOfferService.list(ctxA))[0]?.inclusions).toEqual([
+      'Locker access',
+    ]);
     expect(edited.items.map((item) => item.planId)).toEqual([yearlyId]);
-    expect((await priceOf(monthlyId))?.offer).toBeNull();
-    expect((await priceOf(yearlyId))?.offer?.price).toBe(350);
+    expect((await priceOf(monthlyId))?.offers).toEqual([]);
+    expect((await priceOf(yearlyId))?.offers[0]?.price).toBe(350);
 
     expect(await priceOfferService.list(ctxB)).toEqual([]);
     await expect(

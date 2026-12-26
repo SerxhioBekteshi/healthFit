@@ -1,3 +1,4 @@
+import type { User as UserRow } from '@prisma/client';
 import { prisma } from '@/db/client';
 import {
   ConflictError,
@@ -51,24 +52,30 @@ export const createClientAccount = async (
   try {
     return await prisma.$transaction(async (tx) => {
       const existing = await tx.user.findUnique({ where: { email } });
-      // Someone who signed up on their own (community, no gym yet) joins this gym and keeps their
-      // password. Any other existing account is a conflict. A new client has no credential until
-      // they use the invite link, so the gym never knows or sets a password.
-      const user =
-        existing && existing.role === 'client' && existing.gymId === null
-          ? await tx.user.update({
-              where: { id: existing.id },
-              data: { gymId: ctx.gymId },
-            })
-          : await tx.user.create({
-              data: {
-                name: input.fullName,
-                email,
-                emailVerified: true,
-                role: 'client',
-                gymId: ctx.gymId,
-              },
-            });
+      // Someone who already has a client login (signed up on their own, or a member of another gym)
+      // keeps it and their password and becomes a member of this gym too; a community member's
+      // current gym becomes this one. Any other existing account is a conflict. A new client has no
+      // credential until they use the invite link, so the gym never knows or sets a password.
+      let user: UserRow;
+      if (existing && existing.role === 'client') {
+        user =
+          existing.gymId === null
+            ? await tx.user.update({
+                where: { id: existing.id },
+                data: { gymId: ctx.gymId },
+              })
+            : existing;
+      } else {
+        user = await tx.user.create({
+          data: {
+            name: input.fullName,
+            email,
+            emailVerified: true,
+            role: 'client',
+            gymId: ctx.gymId,
+          },
+        });
+      }
       return tx.client.create({
         data: {
           gymId: ctx.gymId,

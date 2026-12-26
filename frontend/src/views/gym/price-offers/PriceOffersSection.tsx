@@ -1,17 +1,17 @@
 import React, { useState } from 'react';
 import { planLabel } from '@/components/membership-plans/planLabel';
+import { OfferBoard } from '@/components/price-offers/OfferBoard';
 import { Alert } from '@/components/ui/Alert';
-import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useConfirm } from '@/hooks/confirm';
+import { useGymTheme } from '@/hooks/gym-themes';
 import { usePriceOffers } from '@/hooks/price-offers';
 import { t } from '@/i18n';
 import {
   priceOfferStatusLabels,
   priceOfferStatusTone,
 } from '@/utils/constants/labels';
-import { formatDay, formatMoney } from '@/utils/format';
 import { Section } from '@/views/gym/membership-plans/Section';
 import type { MembershipPlan, PriceOffer } from '@gym/shared/types';
 import type { PriceOfferFormValues } from '@gym/shared/validation/price-offers';
@@ -35,6 +35,7 @@ export const PriceOffersSection: React.FC<PriceOffersSectionProps> = ({
     deleteOffer,
   } = usePriceOffers();
   const { confirm, dialog } = useConfirm();
+  const { settings: themeSettings, error: themeError } = useGymTheme();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<PriceOffer | null>(null);
 
@@ -79,6 +80,7 @@ export const PriceOffersSection: React.FC<PriceOffersSectionProps> = ({
       }
     >
       {error ? <Alert className="mb-4">{error.message}</Alert> : null}
+      {themeError ? <Alert className="mb-4">{themeError.message}</Alert> : null}
       {setOfferActive.error ? (
         <Alert className="mb-4">{setOfferActive.error.message}</Alert>
       ) : null}
@@ -95,95 +97,73 @@ export const PriceOffersSection: React.FC<PriceOffersSectionProps> = ({
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           {offers.map((offer) => (
-            <article
+            <div
               key={offer.id}
-              className={`rounded-xl border border-white/10 bg-panel p-5 ${
-                offer.status === 'ended' ? 'opacity-60' : ''
-              }`}
+              className={offer.status === 'ended' ? 'opacity-60' : ''}
             >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="flex flex-wrap items-center gap-2 font-semibold text-bone">
-                    {offer.name}
-                    <Badge tone={priceOfferStatusTone[offer.status]}>
-                      {priceOfferStatusLabels[offer.status]}
-                    </Badge>
-                  </p>
-                  <p className="mt-1 text-xs text-bone/50">
-                    {t('{{from}} to {{to}}', {
-                      from: formatDay(offer.startDate),
-                      to: formatDay(offer.endDate),
-                    })}
-                  </p>
-                </div>
-                <div className="flex gap-1.5">
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    icon="pencil"
-                    aria-label={t('Edit {{name}}', { name: offer.name })}
-                    onClick={() => openDrawer(offer)}
-                  />
-                  {offer.status === 'ended' ? null : (
+              <OfferBoard
+                name={offer.name}
+                startDate={offer.startDate}
+                endDate={offer.endDate}
+                inclusions={offer.inclusions}
+                paletteId={offer.paletteId}
+                status={priceOfferStatusLabels[offer.status]}
+                statusTone={priceOfferStatusTone[offer.status]}
+                items={offer.items.map((item) => {
+                  const plan = planById.get(item.planId);
+                  return {
+                    id: item.planId,
+                    label: plan ? planLabel(plan) : item.planName,
+                    regularPrice: item.regularPrice,
+                    price: item.price,
+                  };
+                })}
+                actions={
+                  <>
                     <Button
                       size="sm"
-                      variant={offer.isActive ? 'warning' : 'success'}
-                      disabled={setOfferActive.isPending}
+                      variant="secondary"
+                      icon="pencil"
+                      aria-label={t('Edit {{name}}', { name: offer.name })}
+                      onClick={() => openDrawer(offer)}
+                    />
+                    {offer.status === 'ended' ? null : (
+                      <Button
+                        size="sm"
+                        variant={offer.isActive ? 'warning' : 'success'}
+                        disabled={setOfferActive.isPending}
+                        onClick={() =>
+                          setOfferActive.mutate({
+                            offerId: offer.id,
+                            isActive: !offer.isActive,
+                          })
+                        }
+                      >
+                        {offer.isActive ? t('Pause') : t('Resume')}
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      icon="trash"
+                      aria-label={t('Delete {{name}}', { name: offer.name })}
+                      disabled={deleteOffer.isPending}
                       onClick={() =>
-                        setOfferActive.mutate({
-                          offerId: offer.id,
-                          isActive: !offer.isActive,
+                        confirm({
+                          title: t('Delete {{name}}?', { name: offer.name }),
+                          description: t(
+                            'Members who already bought at the offer price keep it. New purchases pay the regular price.'
+                          ),
+                          confirmLabel: t('Delete offer'),
+                          tone: 'danger',
+                          onConfirm: () => deleteOffer.mutate(offer.id),
                         })
                       }
-                    >
-                      {offer.isActive ? t('Pause') : t('Resume')}
-                    </Button>
-                  )}
-                  <Button
-                    size="sm"
-                    variant="danger"
-                    icon="trash"
-                    aria-label={t('Delete {{name}}', { name: offer.name })}
-                    disabled={deleteOffer.isPending}
-                    onClick={() =>
-                      confirm({
-                        title: t('Delete {{name}}?', { name: offer.name }),
-                        description: t(
-                          'Members who already bought at the offer price keep it. New purchases pay the regular price.'
-                        ),
-                        confirmLabel: t('Delete offer'),
-                        tone: 'danger',
-                        onConfirm: () => deleteOffer.mutate(offer.id),
-                      })
-                    }
-                  />
-                </div>
-              </div>
-
-              <ul className="mt-4 divide-y divide-white/10 text-sm">
-                {offer.items.map((item) => {
-                  const plan = planById.get(item.planId);
-                  return (
-                    <li
-                      key={item.planId}
-                      className="flex items-center justify-between gap-3 py-1.5"
-                    >
-                      <span className="min-w-0 truncate text-bone/80">
-                        {plan ? planLabel(plan) : item.planName}
-                      </span>
-                      <span className="shrink-0 tabular-nums">
-                        <span className="mr-2 text-bone/40 line-through">
-                          {formatMoney(item.regularPrice)}
-                        </span>
-                        <span className="font-semibold text-signal">
-                          {formatMoney(item.price)}
-                        </span>
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </article>
+                    />
+                  </>
+                }
+              />
+            </div>
           ))}
         </div>
       )}
@@ -191,6 +171,7 @@ export const PriceOffersSection: React.FC<PriceOffersSectionProps> = ({
       <PriceOfferFormDrawer
         isOpen={isDrawerOpen}
         offer={editing}
+        paletteAvailable={themeSettings.available}
         plans={plans}
         isPending={saveMutation.isPending}
         serverError={saveMutation.error ? saveMutation.error.message : null}

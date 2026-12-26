@@ -34,6 +34,13 @@ export interface CommunityContext {
   db: PrismaClient;
 }
 
+// A signed-in client acting across all of their gyms (list them, rank them, switch the current one).
+// Unscoped by design: it only reads and changes the member's own client rows and `User.gymId`.
+export interface MemberContext {
+  user: SessionUser;
+  db: PrismaClient;
+}
+
 export const publicContext = (): PublicContext => ({ db: prisma });
 
 export const requireUser = async (req: Request): Promise<SessionUser> => {
@@ -105,6 +112,17 @@ export const requireCommunityMember = async (
 ): Promise<CommunityContext> => {
   const user = await requireUser(req);
   if (user.role !== 'client' || user.gymId) {
+    throw new ForbiddenError();
+  }
+  return { user, db: prisma };
+};
+
+// Any client, whether or not they are in a gym right now: the member manages their own gyms.
+export const requireClientMember = async (
+  req: Request
+): Promise<MemberContext> => {
+  const user = await requireUser(req);
+  if (user.role !== 'client') {
     throw new ForbiddenError();
   }
   return { user, db: prisma };
