@@ -1,8 +1,10 @@
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PrismaClient } from '@prisma/client';
+import Stripe from 'stripe';
 import { ConflictError, ValidationError } from '@/errors';
 import { gymLocationService } from '@/services/gym-locations';
 import { gymSubscriptionService } from '@/services/gym-subscriptions';
+import { subscriptionCheckoutService } from '@/services/gym-subscriptions/checkout';
 import { platformPlanService } from '@/services/platform-plans';
 import { gymService } from '@/services/gyms';
 import type { PlatformContext, TenantContext } from '@/tenant/context';
@@ -106,6 +108,114 @@ describe('subscription setup fee and add-on', () => {
       [120, 0],
       [420, 300],
     ]);
+  });
+
+  describe('gym-admin card renewal', () => {
+    const gateway = () => ({
+      create: vi.fn(async (_params: Stripe.Checkout.SessionCreateParams, _idempotencyKey: string) => ({
+        id: 'cs_test_renewal',
+        url: 'https://checkout.stripe.com/test',
+      })),
+      retrieve: vi.fn(async (_id: string) => ({
+        status: 'open' as const,
+        url: 'https://checkout.stripe.com/test',
+      })),
+      constructEvent: vi.fn((_payload: Buffer, _signature: string): Stripe.Event => {
+        throw new Error('No signed event configured.');
+      }),
+    });
+
+    it('only offers a due, already-paid period to the owning gym and quotes no setup fee', async () => {
+      const subscription = await gymSubscriptionService.create(
+        platform,
+        subscriptionInput({ setupFee: 300, customDomainPrice: 20, startDate: isoDay(-35) })
+      );
+      const provider = gateway();
+      const admin = adminOf(gymId);
+      await expect(subscriptionCheckoutService.start(admin, provider)).rejects.toBeInstanceOf(ConflictError);
+      await gymSubscriptionService.recordPayment(platform, subscription.id, { paymentMethod: 'bank_transfer' });
+      const other = await prisma.gym.create({ data: { name: 'Other' } });
+      await expect(subscriptionCheckoutService.start(adminOf(other.id), provider)).rejects.toThrow('Subscription not found.');
+
+      expect((await gymSubscriptionService.mine(admin)).subscription).toMatchObject({
+        amountDue: 120,
+        renewalAvailable: true,
+      });
+      expect(await subscriptionCheckoutService.start(admin, provider)).toEqual({
+        url: 'https://checkout.stripe.com/test',
+      });
+      expect(provider.create).toHaveBeenCalledOnce();
+      const params = provider.create.mock.calls[0][0];
+      expect(params.allowed_payment_method_types).toEqual(['card']);
+      expect(params.line_items?.[0]?.price_data?.unit_amount).toBe(12000);
+      expect(params.success_url).toContain('session_id={CHECKOUT_SESSION_ID}');
+      expect(await subscriptionCheckoutService.start(admin, provider)).toEqual({
+        url: 'https://checkout.stripe.com/test',
+      });
+      expect(provider.create).toHaveBeenCalledOnce();
+    });
+
+    it('settles only a signed, paid, matching checkout once', async () => {
+      const subscription = await gymSubscriptionService.create(
+        platform,
+        subscriptionInput({ setupFee: 300, customDomainPrice: 20, startDate: isoDay(-39) })
+      );
+      await gymSubscriptionService.recordPayment(platform, subscription.id, { paymentMethod: 'bank_transfer' });
+      expect(await gymSubscriptionService.suspendOverdue(platform)).toEqual({ suspended: 1 });
+      const admin = adminOf(gymId);
+      const provider = gateway();
+      await subscriptionCheckoutService.start(admin, provider);
+      const checkout = await prisma.gymSubscriptionCheckout.findFirstOrThrow({ where: { gymId } });
+      const event = (amount: number, status: 'paid' | 'unpaid' = 'paid') => ({
+        type: 'checkout.session.completed',
+        data: {
+          object: {
+            id: checkout.sessionId,
+            client_reference_id: checkout.id,
+            payment_status: status,
+            amount_total: amount,
+            currency: 'all',
+          },
+        },
+      }) as Stripe.Event;
+      const payload = Buffer.from('{}');
+      provider.constructEvent.mockImplementation(() => event(11999));
+      await expect(subscriptionCheckoutService.webhook(payload, 'signed', prisma, provider)).rejects.toBeInstanceOf(ValidationError);
+      expect((await gymSubscriptionService.mine(admin)).subscription?.renewalAvailable).toBe(true);
+
+      provider.constructEvent.mockImplementation(() => event(12000, 'unpaid'));
+      await subscriptionCheckoutService.webhook(payload, 'signed', prisma, provider);
+      expect((await gymSubscriptionService.mine(admin)).subscription?.renewalAvailable).toBe(true);
+
+      provider.constructEvent.mockImplementation(() => event(12000));
+      await subscriptionCheckoutService.webhook(payload, 'signed', prisma, provider);
+      await subscriptionCheckoutService.webhook(payload, 'signed', prisma, provider);
+      const stripe = new Stripe('sk_test_unused');
+      const signedPayload = Buffer.from(JSON.stringify(event(12000)));
+      const signedProvider = {
+        ...provider,
+        constructEvent: (body: Buffer, signature: string) =>
+          stripe.webhooks.constructEvent(body, signature, 'whsec_test'),
+      };
+      await expect(
+        subscriptionCheckoutService.webhook(signedPayload, 'invalid', prisma, signedProvider)
+      ).rejects.toBeInstanceOf(ValidationError);
+      const signature = stripe.webhooks.generateTestHeaderString({
+        payload: signedPayload.toString(),
+        secret: 'whsec_test',
+      });
+      await subscriptionCheckoutService.webhook(signedPayload, signature, prisma, signedProvider);
+      const payments = await prisma.gymSubscriptionPayment.findMany({ where: { gymId } });
+      expect(payments).toHaveLength(2);
+      const renewal = payments.find((row) => row.providerReference === checkout.sessionId);
+      expect(renewal?.paymentMethod).toBe('card');
+      expect(renewal?.setupFeeAmount.toNumber()).toBe(0);
+      expect((await gymSubscriptionService.mine(admin)).subscription?.renewalAvailable).toBe(false);
+      expect(await prisma.gym.findUniqueOrThrow({ where: { id: gymId } })).toMatchObject({
+        isActive: true,
+        suspendedAt: null,
+      });
+    });
   });
 
   it('keeps a paid setup fee when the terms change and ends the domain with the add-on', async () => {

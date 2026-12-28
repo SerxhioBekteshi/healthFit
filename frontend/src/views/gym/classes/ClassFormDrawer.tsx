@@ -2,16 +2,15 @@ import React, { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm } from 'react-hook-form';
 import { Drawer } from '@/components/ui/Drawer';
-import { Alert } from '@/components/ui/Alert';
+import { Select } from '@/components/ui/Select';
 import { FormField, fieldInputClass } from '@/components/common/FormField';
-import { useOpeningHours } from '@/hooks/opening-hours';
 import { t } from '@/i18n';
 import {
   WEEKDAYS,
   weekdayLabels,
   weekdayShortLabels,
 } from '@/utils/constants/weekdays';
-import type { GymClass, StaffMember } from '@gym/shared/types';
+import type { GymClass, GymLocation, StaffMember } from '@gym/shared/types';
 import {
   classFormSchema,
   type ClassFormValues,
@@ -22,6 +21,8 @@ interface ClassFormDrawerProps {
   gymClass: GymClass | null;
   // Only staff that can be assigned right now.
   staffMembers: StaffMember[];
+  locations: GymLocation[];
+  defaultLocationId: string;
   isPending: boolean;
   serverError: string | null;
   onSubmit: (values: ClassFormValues) => Promise<void>;
@@ -30,6 +31,7 @@ interface ClassFormDrawerProps {
 
 const emptyValues: ClassFormValues = {
   name: '',
+  locationId: '',
   description: '',
   weekdays: [],
   startTime: '18:00',
@@ -41,6 +43,8 @@ export const ClassFormDrawer: React.FC<ClassFormDrawerProps> = ({
   isOpen,
   gymClass,
   staffMembers,
+  locations,
+  defaultLocationId,
   isPending,
   serverError,
   onSubmit,
@@ -51,12 +55,14 @@ export const ClassFormDrawer: React.FC<ClassFormDrawerProps> = ({
     handleSubmit,
     reset,
     control,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm<ClassFormValues>({
     resolver: zodResolver(classFormSchema),
     defaultValues: emptyValues,
   });
-  const hours = useOpeningHours();
+  const selectedLocationId = watch('locationId');
 
   useEffect(() => {
     if (isOpen) {
@@ -64,16 +70,17 @@ export const ClassFormDrawer: React.FC<ClassFormDrawerProps> = ({
         gymClass
           ? {
               name: gymClass.name,
+              locationId: gymClass.locationId,
               description: gymClass.description,
               weekdays: gymClass.weekdays,
               startTime: gymClass.startTime,
               endTime: gymClass.endTime,
               staffMemberId: gymClass.staffMemberId ?? '',
             }
-          : emptyValues
+          : { ...emptyValues, locationId: defaultLocationId }
       );
     }
-  }, [gymClass, isOpen, reset]);
+  }, [gymClass, defaultLocationId, isOpen, reset]);
 
   return (
     <Drawer
@@ -87,10 +94,32 @@ export const ClassFormDrawer: React.FC<ClassFormDrawerProps> = ({
       serverError={serverError}
     >
       <form className="grid gap-4" onSubmit={handleSubmit(onSubmit)}>
-        {hours.error ? <Alert>{hours.error.message}</Alert> : null}
         <p className="text-sm text-bone/55">
-          {t('Classes must fit the gym opening hours.')}
+          {t('Class must fit within its location’s opening hours on every selected day.')}
         </p>
+        <Controller
+          control={control}
+          name="locationId"
+          render={({ field }) => (
+            <FormField id="locationId" label={t('Gym location')} error={errors.locationId?.message}>
+              <Select
+                id="locationId"
+                label={t('Gym location')}
+                hideLabel
+                value={field.value}
+                options={[
+                  { value: '', label: t('Choose a gym location') },
+                  ...locations.filter((location) => location.isActive || location.id === gymClass?.locationId)
+                    .map((location) => ({ value: location.id, label: location.name })),
+                ]}
+                onChange={(value) => {
+                  field.onChange(value);
+                  setValue('staffMemberId', '');
+                }}
+              />
+            </FormField>
+          )}
+        />
         <FormField id="name" label={t('Class')} error={errors.name?.message}>
           <input
             id="name"
@@ -127,23 +156,12 @@ export const ClassFormDrawer: React.FC<ClassFormDrawerProps> = ({
               <div id="weekdays" className="flex flex-wrap gap-2">
                 {WEEKDAYS.map((day) => {
                   const selected = field.value.includes(day);
-                  const opening = hours.data?.days.find(
-                    (item) => item.weekday === day
-                  );
                   return (
                     <button
                       key={day}
                       type="button"
                       aria-pressed={selected}
                       aria-label={weekdayLabels[day]}
-                      title={
-                        opening?.opensAt === null
-                          ? t('Closed')
-                          : opening
-                            ? `${opening.opensAt}–${opening.closesAt}`
-                            : undefined
-                      }
-                      disabled={opening?.opensAt === null && !selected}
                       onClick={() =>
                         field.onChange(
                           selected
@@ -193,25 +211,29 @@ export const ClassFormDrawer: React.FC<ClassFormDrawerProps> = ({
           </FormField>
         </div>
 
-        <FormField
-          id="staffMemberId"
-          label={t('Instructor')}
-          error={errors.staffMemberId?.message}
-        >
-          <select
-            id="staffMemberId"
-            className={fieldInputClass}
-            {...register('staffMemberId')}
-          >
-            <option value="">{t('No instructor yet')}</option>
-            {staffMembers.map((member) => (
-              <option key={member.id} value={member.id}>
-                {member.fullName}
-                {member.specialty ? ` — ${member.specialty}` : ''}
-              </option>
-            ))}
-          </select>
-        </FormField>
+        <Controller
+          control={control}
+          name="staffMemberId"
+          render={({ field }) => (
+            <FormField id="staffMemberId" label={t('Instructor')} error={errors.staffMemberId?.message}>
+              <Select
+                id="staffMemberId"
+                label={t('Instructor')}
+                hideLabel
+                value={field.value}
+                options={[
+                  { value: '', label: t('No instructor yet') },
+                  ...staffMembers.filter((member) => member.locationId === selectedLocationId)
+                    .map((member) => ({
+                      value: member.id,
+                      label: `${member.fullName}${member.specialty ? ` — ${member.specialty}` : ''}`,
+                    })),
+                ]}
+                onChange={field.onChange}
+              />
+            </FormField>
+          )}
+        />
       </form>
     </Drawer>
   );

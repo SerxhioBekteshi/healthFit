@@ -5,8 +5,9 @@ import helmet from 'helmet';
 import { auth } from '@/auth/auth';
 import { env } from '@/config/env';
 import { errorHandler, notFoundHandler } from '@/http/errorHandler';
-import { loginRateLimit } from '@/http/rateLimit';
+import { inviteRateLimit, loginRateLimit } from '@/http/rateLimit';
 import { v1Router } from '@/routes/v1';
+import { gymSubscriptionWebhookRouter } from '@/routes/v1/gym-subscriptions';
 import { isTrustedWebOrigin } from '@/tenant/origins';
 
 export const createApp = () => {
@@ -52,10 +53,13 @@ export const createApp = () => {
 
   // Slow down password guessing before Better Auth sees the request.
   app.post('/api/auth/sign-in/*splat', loginRateLimit);
+  app.post('/api/auth/email-otp/request-password-reset', inviteRateLimit);
+  app.post('/api/auth/email-otp/reset-password', inviteRateLimit);
 
   // Better Auth parses its own body, so it must be mounted before express.json().
   app.all('/api/auth/*splat', toNodeHandler(auth));
 
+  app.use('/api/v1/gym-subscriptions/webhook', express.raw({ type: 'application/json' }), gymSubscriptionWebhookRouter);
   app.use(express.json());
   app.use('/api/v1', v1Router);
 

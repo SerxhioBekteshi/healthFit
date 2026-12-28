@@ -93,7 +93,6 @@ export const WorkoutDayFields: React.FC<WorkoutDayFieldsProps> = ({
 
               <ExerciseMedia
                 control={control}
-                register={register}
                 base={base}
               />
 

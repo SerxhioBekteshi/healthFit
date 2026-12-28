@@ -9,7 +9,7 @@ export const useOpeningHours = () => {
   const update = useMutation({
     mutationFn: openingHoursService.update,
     meta: { success: 'Opening hours saved.' },
-    onSuccess: (hours) => queryClient.setQueryData(queryKey, hours),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey }),
   });
   return { ...query, update };
 };

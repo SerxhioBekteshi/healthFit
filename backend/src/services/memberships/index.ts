@@ -9,6 +9,7 @@ import type {
 import { chargePayment, cardMetadata, withCard } from '@/payments';
 import { ForbiddenError, NotFoundError, ValidationError } from '@/errors';
 import { ledger } from '@/services/ledger';
+import { autoInvoice } from '@/services/finances/invoices';
 import { genderSettingsService } from '@/services/gender-settings';
 import { STANDARD_PLAN_TYPES } from '@/services/membership-plans';
 import { paymentSettingsService } from '@/services/payment-settings';
@@ -217,6 +218,7 @@ const placeMembership = async (
             price,
             paymentMethod: method,
             paymentStatus: settled ? 'paid' : 'pending',
+            paidAt: settled ? new Date() : null,
             paymentReference: reference,
             status: settled ? 'active' : 'pending',
             visitsRemaining: plan.type === 'visit_based' ? plan.visitCount : 0,
@@ -234,6 +236,12 @@ const placeMembership = async (
             description,
             referenceId: reference,
           },
+        });
+
+        await autoInvoice(tx, ctx.gymId, {
+          source: 'membership', sourceId: membership.id, clientId: client.id,
+          buyerName: client.fullName, description, amount: price, method,
+          settled, actorId: ctx.user.id,
         });
 
         return membership;
@@ -441,7 +449,7 @@ export const membershipService = {
     await ctx.db.$transaction(async (tx) => {
       await tx.membership.updateMany({
         where: { id },
-        data: { paymentStatus: 'paid', status: 'active' },
+        data: { paymentStatus: 'paid', paidAt: new Date(), status: 'active' },
       });
       await tx.balanceTransaction.updateMany({
         where: {
@@ -452,6 +460,30 @@ export const membershipService = {
         },
         data: { providerStatus: 'paid' },
       });
+      await autoInvoice(tx, ctx.gymId, {
+        source: 'membership', sourceId: row.id, clientId: row.clientId,
+        buyerName: (await tx.client.findFirstOrThrow({ where: { id: row.clientId } })).fullName,
+        description: `Membership: ${row.planName}`, amount: row.price, method: row.paymentMethod,
+        settled: true, actorId: ctx.user.id,
+      });
+      const invoice = await tx.financeInvoice.findFirst({ where: { source: 'membership', sourceId: id } });
+      if (invoice && invoice.paidAmount.lessThan(invoice.total)) {
+        const amount = invoice.total.minus(invoice.paidAmount);
+        await tx.financeInvoice.update({ where: { id: invoice.id }, data: { paidAmount: { increment: amount } } });
+        await tx.financePayment.create({ data: {
+          gymId: ctx.gymId, invoiceId: invoice.id, amount,
+          method: row.paymentMethod, reference: row.paymentReference,
+        } });
+        await tx.financeEntry.create({ data: {
+          gymId: ctx.gymId, source: 'membership', sourceId: row.id,
+          kind: 'income', category: 'membership', description: `Membership: ${row.planName}`,
+          amount: invoice.total.minus(invoice.tax), occurredAt: new Date(), reference: row.paymentReference,
+        } });
+        await tx.financeAudit.create({ data: {
+          gymId: ctx.gymId, actorId: ctx.user.id, action: 'paid',
+          entity: 'invoice', entityId: invoice.id, detail: `${row.paymentMethod}: ${amount.toString()}`,
+        } });
+      }
     });
     return toDto(await requireMembership(ctx, id));
   },

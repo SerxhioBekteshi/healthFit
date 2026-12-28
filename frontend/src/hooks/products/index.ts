@@ -61,6 +61,7 @@ export const useProducts = () => {
       await Promise.all([
         invalidate(),
         queryClient.invalidateQueries({ queryKey: ['balance'] }),
+        queryClient.invalidateQueries({ queryKey: ['clients'] }),
       ]);
     },
   });

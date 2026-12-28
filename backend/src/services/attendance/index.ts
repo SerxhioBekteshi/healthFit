@@ -22,8 +22,10 @@ import type {
   AttendanceHistoryPage,
   AttendanceRecord,
   ClientWeek,
+  GymLocation,
   ScanResult,
 } from '@gym/shared/types';
+import type { AttendanceHistoryQuery } from '@gym/shared/validation/attendance';
 
 // Members do not always check out, so open check-ins older than this no longer count as inside.
 const OCCUPANCY_WINDOW_MS = 3 * 60 * 60 * 1000;
@@ -99,15 +101,34 @@ export const attendanceService = {
 
   async history(
     ctx: TenantContext,
-    page: { cursor?: string; limit?: number } = {}
+    page: AttendanceHistoryQuery = {}
   ): Promise<AttendanceHistoryPage> {
     const take = Math.min(
       Math.max(page.limit ?? HISTORY_PAGE_SIZE, 1),
       HISTORY_MAX_PAGE_SIZE
     );
+    const timeZone = page.from || page.to ? (await requireGym(ctx)).timezone : null;
     const rows = await ctx.db.attendance.findMany({
       // Clients only ever see their own history.
-      where: ctx.role === 'client' ? { clientId: ctx.clientId ?? '' } : {},
+      where: {
+        ...(ctx.role === 'client' ? { clientId: ctx.clientId ?? '' } : {}),
+        ...(page.locationId ? { locationId: page.locationId } : {}),
+        ...(timeZone
+          ? {
+              checkedInAt: {
+                ...(page.from ? { gte: startOfLocalDay(page.from, timeZone) } : {}),
+                ...(page.to
+                  ? {
+                      lt: startOfLocalDay(
+                        formatDateOnly(addDays(parseDateOnly(page.to), 1)),
+                        timeZone
+                      ),
+                    }
+                  : {}),
+              },
+            }
+          : {}),
+      },
       include: withClientAndLocation,
       orderBy: [{ checkedInAt: 'desc' }, { id: 'desc' }],
       // One extra row tells whether another page exists.
@@ -119,6 +140,23 @@ export const attendanceService = {
       records: items.map(toDto),
       nextCursor: rows.length > take ? items[items.length - 1].id : null,
     };
+  },
+
+  async historyLocations(
+    ctx: TenantContext
+  ): Promise<Pick<GymLocation, 'id' | 'name'>[]> {
+    return ctx.db.gymLocation.findMany({
+      where: ctx.role === 'client'
+        ? {
+            OR: [
+              { isActive: true },
+              { attendances: { some: { clientId: ctx.clientId ?? '' } } },
+            ],
+          }
+        : {},
+      select: { id: true, name: true },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
   },
 
   async checkIn(
@@ -147,14 +185,15 @@ export const attendanceService = {
     );
     const local = localParts(now, gym.timezone);
     const weekday = ((parseDateOnly(local.date).getUTCDay() + 6) % 7) + 1;
-    const hours = openingHoursService.dayOf(gym, weekday);
+    if (!location) {
+      throw new ValidationError('Choose an active gym location to check in.');
+    }
+    const hours = openingHoursService.dayOf(location, gym, weekday);
     if (hours.opensAt === null || hours.closesAt === null) {
-      throw new ValidationError('The gym is closed today.');
+      throw new ValidationError('This location is closed today.');
     }
     if (local.time < hours.opensAt || local.time >= hours.closesAt) {
-      throw new ValidationError(
-        `The gym is closed right now (open ${hours.opensAt}-${hours.closesAt}).`
-      );
+      throw new ValidationError('This location is closed right now.');
     }
 
     const closure = await gymClosureService.findCovering(ctx.db, local.date);

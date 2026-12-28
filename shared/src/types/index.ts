@@ -28,6 +28,7 @@ export * from './platform-plans';
 export * from './price-lists';
 export * from './price-offers';
 export * from './opening-hours';
+export * from './finances';
 export * from './products';
 export * from './signup-requests';
 export * from './staff-members';

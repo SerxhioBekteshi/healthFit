@@ -4,6 +4,23 @@ import { msg, t } from '@/i18n';
 import { useSession } from '@/providers/SessionProvider';
 import { authService } from '@/services/auth';
 import type { ChangePasswordFormValues } from '@gym/shared/validation/change-password';
+import type {
+  RequestPasswordResetValues,
+  ResetPasswordValues,
+} from '@gym/shared/validation/password-resets';
+
+export const useRequestPasswordReset = () =>
+  useMutation({
+    meta: { success: msg('If an account exists, a reset code has been sent.') },
+    mutationFn: (values: RequestPasswordResetValues) =>
+      authService.requestPasswordReset(values),
+  });
+
+export const useResetPassword = () =>
+  useMutation({
+    meta: { success: msg('Password reset. You can sign in now.') },
+    mutationFn: (values: ResetPasswordValues) => authService.resetPassword(values),
+  });
 
 export const useChangePassword = () =>
   useMutation({

@@ -1,6 +1,8 @@
 export interface GymClass {
   id: string;
   gymId: string;
+  locationId: string;
+  locationName: string;
   name: string;
   description: string;
   // 1 (Monday) to 7 (Sunday).

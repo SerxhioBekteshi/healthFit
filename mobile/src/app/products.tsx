@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { LocationFilter } from '@/components/gym-locations/LocationFilter';
 import { BuyProductSheet } from '@/components/products/BuyProductSheet';
 import { ProductCard } from '@/components/products/ProductCard';
 import { Banner } from '@/components/ui/Banner';
@@ -9,6 +10,7 @@ import { QueryBoundary } from '@/components/ui/QueryBoundary';
 import { Screen } from '@/components/ui/Screen';
 import { Text } from '@/components/ui/Text';
 import { useClientDashboard } from '@/hooks/dashboard';
+import { useGymLocations } from '@/hooks/gym-locations';
 import { useMoney } from '@/hooks/money';
 import { usePaymentSettings } from '@/hooks/payment-settings';
 import { useProducts } from '@/hooks/products';
@@ -34,12 +36,15 @@ export default function ProductsScreen(): React.ReactElement {
   const formatMoney = useMoney();
   const settings = usePaymentSettings();
   const products = useProducts();
+  const locations = useGymLocations();
   const dashboard = useClientDashboard();
   const { refreshing, onRefresh } = useRefresh(
     products.refetch,
-    dashboard.refetch
+    dashboard.refetch,
+    locations.refetch
   );
   const [chosen, setChosen] = useState<Product | null>(null);
+  const [locationId, setLocationId] = useState<string | null>(null);
   const balance = dashboard.data?.balance;
 
   return (
@@ -64,27 +69,48 @@ export default function ProductsScreen(): React.ReactElement {
           )}
         />
       )}
-      <QueryBoundary query={products}>
-        {(list) =>
-          list.length === 0 ? (
-            <EmptyState
-              icon="cart-outline"
-              title={t('No products available at your gym right now.')}
-            />
+      <QueryBoundary query={locations}>
+        {(activeLocations) => {
+          const selectedLocation = activeLocations.find((item) => item.id === locationId)
+            ?? activeLocations[0];
+          const selectedLocationId = selectedLocation?.id;
+          return activeLocations.length === 0 ? (
+            <EmptyState icon="location-outline" title={t('No locations yet')} />
           ) : (
-            <View style={styles.list}>
-              {list.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  affordable={balance !== undefined && balance >= product.price}
-                  canBuy={settings.acceptBalance}
-                  onBuy={setChosen}
+            <>
+              {selectedLocation ? (
+                <LocationFilter
+                  locations={activeLocations}
+                  selected={selectedLocation}
+                  onChange={(value) => {
+                    setLocationId(value);
+                    setChosen(null);
+                  }}
                 />
-              ))}
-            </View>
-          )
-        }
+              ) : null}
+              <QueryBoundary query={products}>
+                {(list) => {
+                  const shown = list.filter((item) => item.locationId === selectedLocationId);
+                  return shown.length === 0 ? (
+                    <EmptyState icon="cart-outline" title={t('No products available at this location.')} />
+                  ) : (
+                    <View style={styles.list}>
+                      {shown.map((product) => (
+                        <ProductCard
+                          key={product.id}
+                          product={product}
+                          affordable={balance !== undefined && balance >= product.price}
+                          canBuy={settings.acceptBalance}
+                          onBuy={setChosen}
+                        />
+                      ))}
+                    </View>
+                  );
+                }}
+              </QueryBoundary>
+            </>
+          );
+        }}
       </QueryBoundary>
       <BuyProductSheet product={chosen} onClose={() => setChosen(null)} />
     </Screen>

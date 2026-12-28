@@ -62,14 +62,17 @@ export const InfiniteList = <TItem,>({
   if (data === undefined) {
     return (
       <ScreenContainer edges={edges}>
-        {query.isPending ? (
-          <LoadingView fill />
-        ) : (
-          <ErrorState
-            message={query.error?.message ?? t('Please try again.')}
-            onRetry={() => void query.refetch()}
-          />
-        )}
+        <View style={styles.content}>
+          {header ? <View style={styles.header}>{header}</View> : null}
+          {query.isPending ? (
+            <LoadingView fill />
+          ) : (
+            <ErrorState
+              message={query.error?.message ?? t('Please try again.')}
+              onRetry={() => void query.refetch()}
+            />
+          )}
+        </View>
       </ScreenContainer>
     );
   }

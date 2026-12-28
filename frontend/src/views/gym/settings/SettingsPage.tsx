@@ -1,14 +1,18 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { SettingsCard } from '@/components/common/SettingsCard';
 import { useAccessSettings } from '@/hooks/access-settings';
+import { useClients } from '@/hooks/clients';
 import { useGenderSettings } from '@/hooks/gender-settings';
 import { usePaymentSettings } from '@/hooks/payment-settings';
 import { t } from '@/i18n';
-import { PlanBillingCard } from '@/views/gym/settings/PlanBillingCard';
+import { ApiClientError } from '@/services/api';
 import { AppearanceCard } from '@/views/gym/settings/AppearanceCard';
+import { CreditBalanceWarningModal } from '@/views/gym/settings/CreditBalanceWarningModal';
 import type {
   AccessSettings,
+  Client,
   GenderSettings,
   PaymentSettings,
 } from '@gym/shared/types';
@@ -17,10 +21,39 @@ import { genderSettingsSchema } from '@gym/shared/validation/gender-settings';
 import { paymentSettingsSchema } from '@gym/shared/validation/payment-settings';
 
 const PaymentCard: React.FC = () => {
+  const navigate = useNavigate();
   const { settings, isLoading, error, updateSettings } = usePaymentSettings();
+  const { refetchClients } = useClients(false);
   const [draft, setDraft] = useState<PaymentSettings>(settings);
+  const [creditClients, setCreditClients] = useState<Client[]>([]);
+  const [warningOpen, setWarningOpen] = useState(false);
+  const [checkingCredit, setCheckingCredit] = useState(false);
+  const [creditCheckError, setCreditCheckError] = useState<string | null>(null);
 
   useEffect(() => setDraft(settings), [settings]);
+
+  const showCreditWarning = async (): Promise<boolean> => {
+    setCheckingCredit(true);
+    setCreditCheckError(null);
+    const result = await refetchClients();
+    setCheckingCredit(false);
+    if (result.error || !result.data) {
+      setCreditCheckError(result.error?.message ?? t('Could not load client balances. Please try again.'));
+      return true;
+    }
+    const positive = result.data.filter((client) => client.balance > 0);
+    if (positive.length === 0) return false;
+    setCreditClients(positive);
+    setWarningOpen(true);
+    return true;
+  };
+
+  const onToggle = async (key: keyof PaymentSettings, checked: boolean): Promise<void> => {
+    if (key === 'acceptBalance' && !checked && settings.acceptBalance) {
+      if (await showCreditWarning()) return;
+    }
+    setDraft((current) => ({ ...current, [key]: checked }));
+  };
 
   const validation = paymentSettingsSchema.safeParse(draft);
   const changed = (Object.keys(settings) as (keyof PaymentSettings)[]).some(
@@ -28,6 +61,7 @@ const PaymentCard: React.FC = () => {
   );
 
   return (
+    <>
     <SettingsCard
       title={t('Payment')}
       description={t('Choose how your members can pay at your gym.')}
@@ -42,6 +76,7 @@ const PaymentCard: React.FC = () => {
         {
           key: 'acceptBalance',
           title: t('Credit on the account'),
+          disabled: checkingCredit,
           description: t(
             'Members keep credit at your gym and pay memberships and products from it. Turning it off also stops top-ups.'
           ),
@@ -55,20 +90,35 @@ const PaymentCard: React.FC = () => {
         },
       ]}
       draft={draft}
-      onToggle={(key, checked) =>
-        setDraft((current) => ({ ...current, [key]: checked }))
-      }
+      onToggle={(key, checked) => void onToggle(key, checked)}
       isLoading={isLoading}
       loadError={error?.message ?? null}
       isValid={validation.success}
       invalidMessage={t('Keep at least one payment method on.')}
       changed={changed}
-      isSaving={updateSettings.isPending}
-      saveError={updateSettings.error ? updateSettings.error.message : null}
+      isSaving={updateSettings.isPending || checkingCredit}
+      saveError={creditCheckError ?? updateSettings.error?.message ?? null}
       onSave={() => {
-        if (validation.success) updateSettings.mutate(validation.data);
+        if (validation.success) updateSettings.mutate(validation.data, {
+          onError: (saveError) => {
+            if (saveError instanceof ApiClientError && saveError.status === 409 && !validation.data.acceptBalance) {
+              setDraft((current) => ({ ...current, acceptBalance: true }));
+              void showCreditWarning();
+            }
+          },
+        });
       }}
     />
+    <CreditBalanceWarningModal
+      isOpen={warningOpen}
+      clients={creditClients}
+      onClose={() => setWarningOpen(false)}
+      onViewClients={() => {
+        setWarningOpen(false);
+        navigate('/clients?credit=positive');
+      }}
+    />
+    </>
   );
 };
 
@@ -193,7 +243,6 @@ export const SettingsPage: React.FC = () => (
       <PaymentCard />
       <AccessCard />
       <GenderCard />
-      <PlanBillingCard />
       <AppearanceCard />
     </div>
   </>

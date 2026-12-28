@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { Drawer } from '@/components/ui/Drawer';
+import { Select } from '@/components/ui/Select';
 import { FormField, fieldInputClass } from '@/components/common/FormField';
 import { CardFields } from '@/components/payments/CardFields';
 import { usePaymentSettings } from '@/hooks/payment-settings';
@@ -70,6 +71,7 @@ export const AssignMembershipDrawer: React.FC<AssignMembershipDrawerProps> = ({
     register,
     handleSubmit,
     reset,
+    control,
     watch,
     setValue,
     formState: { errors },
@@ -154,47 +156,32 @@ export const AssignMembershipDrawer: React.FC<AssignMembershipDrawerProps> = ({
       serverError={serverError}
     >
       <form className="grid gap-4" onSubmit={submit}>
-        <FormField
-          id="membership-client"
-          label={t('Client')}
-          error={errors.clientId?.message}
-        >
-          <select
-            id="membership-client"
-            className={fieldInputClass}
-            {...register('clientId')}
-          >
-            <option value="">{t('Select a client...')}</option>
-            {clients.map((client) => (
-              <option key={client.id} value={client.id}>
-                {client.fullName} ({client.email})
-              </option>
-            ))}
-          </select>
-        </FormField>
+        <Controller control={control} name="clientId" render={({ field }) => (
+          <FormField id="membership-client" label={t('Client')} error={errors.clientId?.message}>
+            <Select id="membership-client" label={t('Client')} hideLabel value={field.value ?? ''}
+              options={[
+                { value: '', label: t('Select a client...') },
+                ...clients.map((client) => ({
+                  value: client.id,
+                  label: `${client.fullName} (${client.email})`,
+                })),
+              ]} onChange={field.onChange} />
+          </FormField>
+        )} />
 
-        <FormField
-          id="membership-plan"
-          label={t('Plan')}
-          error={errors.planId?.message}
-        >
-          <select
-            id="membership-plan"
-            className={fieldInputClass}
-            {...register('planId')}
-          >
-            <option value="">{t('Select a plan...')}</option>
-            {eligiblePlans.map((plan) => (
-              <option key={plan.id} value={plan.id}>
-                {plan.name} ({genderLabels[plan.gender]}
-                {plan.weeklyVisits > 0
-                  ? `, ${weeklyVisitsLabel(plan.weeklyVisits)}`
-                  : ''}
-                ) — {formatMoney(planPrice(plan))}
-              </option>
-            ))}
-          </select>
-        </FormField>
+        <Controller control={control} name="planId" render={({ field }) => (
+          <FormField id="membership-plan" label={t('Plan')} error={errors.planId?.message}>
+            <Select id="membership-plan" label={t('Plan')} hideLabel value={field.value ?? ''}
+              options={[
+                { value: '', label: t('Select a plan...') },
+                ...eligiblePlans.map((plan) => ({
+                  value: plan.id,
+                  label: `${plan.name} (${genderLabels[plan.gender]}${plan.weeklyVisits > 0
+                    ? `, ${weeklyVisitsLabel(plan.weeklyVisits)}` : ''}) — ${formatMoney(planPrice(plan))}`,
+                })),
+              ]} onChange={field.onChange} />
+          </FormField>
+        )} />
 
         <FormField
           id="membership-start"
@@ -218,23 +205,13 @@ export const AssignMembershipDrawer: React.FC<AssignMembershipDrawerProps> = ({
           )}
         </FormField>
 
-        <FormField
-          id="membership-method"
-          label={t('Payment method')}
-          error={errors.paymentMethod?.message}
-        >
-          <select
-            id="membership-method"
-            className={fieldInputClass}
-            {...register('paymentMethod')}
-          >
-            {methods.map((value) => (
-              <option key={value} value={value}>
-                {paymentMethodLabels[value]}
-              </option>
-            ))}
-          </select>
-        </FormField>
+        <Controller control={control} name="paymentMethod" render={({ field }) => (
+          <FormField id="membership-method" label={t('Payment method')} error={errors.paymentMethod?.message}>
+            <Select id="membership-method" label={t('Payment method')} hideLabel value={field.value}
+              options={methods.map((value) => ({ value, label: paymentMethodLabels[value] }))}
+              onChange={field.onChange} />
+          </FormField>
+        )} />
 
         {method === 'card' ? (
           <CardFields compact onChange={setCard} showErrors={cardAttempted} />

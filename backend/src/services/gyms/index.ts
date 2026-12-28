@@ -13,8 +13,10 @@ import {
 } from '@/errors';
 import { classService } from '@/services/classes';
 import { gymLocationService } from '@/services/gym-locations';
+import { openingHoursService } from '@/services/opening-hours';
 import { workoutProgramService } from '@/services/workout-programs';
 import { normalizeHost, subdomainOf } from '@/utils/hosts';
+import { retryOnConflict } from '@/utils/transactions';
 import type {
   Gym,
   GymAddress,
@@ -162,9 +164,9 @@ export const gymService = {
       data: toData(input),
       include: withAdmins,
     });
-    await classService.createDefaults(tx, created.id);
     await workoutProgramService.createDefaults(tx, created.id);
-    await gymLocationService.createDefault(tx, created);
+    const locationId = await gymLocationService.createDefault(tx, created);
+    await classService.createDefaults(tx, created.id, locationId, created);
     return created;
   },
 
@@ -200,15 +202,46 @@ export const gymService = {
       input.customDomain.toLowerCase()
     );
     try {
-      const row = await ctx.db.gym.update({
-        where: { id },
-        data: {
-          ...toData(input),
-          ...domain,
-          customDomain: input.customDomain.toLowerCase() || null,
-        },
-        include: withAdmins,
-      });
+      const row = await retryOnConflict(() =>
+        ctx.db.$transaction(
+          async (tx) => {
+            if (
+              input.opensAt !== existing.opensAt ||
+              input.closesAt !== existing.closesAt
+            ) {
+              const locations = await tx.gymLocation.findMany({
+                where: { gymId: id },
+              });
+              if (
+                locations.some(
+                  (location) =>
+                    location.isActive && location.openingHours === null
+                )
+              ) {
+                const activeClasses = await tx.gymClass.findMany({
+                  where: { gymId: id, isActive: true },
+                  select: { locationId: true, weekdays: true, startTime: true, endTime: true },
+                });
+                openingHoursService.assertClassesHosted(
+                  locations,
+                  input,
+                  activeClasses
+                );
+              }
+            }
+            return tx.gym.update({
+              where: { id },
+              data: {
+                ...toData(input),
+                ...domain,
+                customDomain: input.customDomain.toLowerCase() || null,
+              },
+              include: withAdmins,
+            });
+          },
+          { isolationLevel: 'Serializable' }
+        )
+      );
       return toDto(row, locked);
     } catch (error) {
       return rethrowConflict(error);

@@ -5,12 +5,34 @@ import { tokenStore } from '@/storage/token';
 import type { User } from '@gym/shared/types';
 import type { LoginFormValues } from '@gym/shared/validation/auth';
 import type { ChangePasswordFormValues } from '@gym/shared/validation/change-password';
+import type {
+  RequestPasswordResetValues,
+  ResetPasswordValues,
+} from '@gym/shared/validation/password-resets';
 
 interface SignInBody {
   token?: string;
 }
 
 export const authService = {
+  async requestPasswordReset(values: RequestPasswordResetValues): Promise<void> {
+    await request<{ success: boolean }>({
+      method: 'POST',
+      path: '/api/auth/email-otp/request-password-reset',
+      body: { email: values.email.trim().toLowerCase() },
+      ownsUnauthorized: true,
+    });
+  },
+
+  async resetPassword(values: ResetPasswordValues): Promise<void> {
+    await request<{ success: boolean }>({
+      method: 'POST',
+      path: '/api/auth/email-otp/reset-password',
+      body: { email: values.email, otp: values.code, password: values.newPassword },
+      ownsUnauthorized: true,
+    });
+  },
+
   // Better Auth answers with the session token in the `set-auth-token` header.
   async signIn(values: LoginFormValues): Promise<string> {
     const { body, headers } = await request<SignInBody>({
@@ -20,7 +42,6 @@ export const authService = {
       ownsUnauthorized: true,
     });
     const token = headers.get('set-auth-token') ?? body?.token;
-    console.log('Sign-in token:', token);
     if (!token) {
       throw new ApiError(t('Sign-in failed. Please try again.'), 500);
     }

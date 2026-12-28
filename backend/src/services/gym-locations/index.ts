@@ -1,7 +1,10 @@
 import type { GymLocation as LocationRow, Prisma } from '@prisma/client';
 import { NotFoundError, ValidationError } from '@/errors';
 import { assertLocationCapacity } from '@/services/gym-subscriptions/limits';
+import { classService } from '@/services/classes';
+import { openingHoursService } from '@/services/opening-hours';
 import type { TenantContext } from '@/tenant/context';
+import { retryOnConflict } from '@/utils/transactions';
 import type { GymLocation } from '@gym/shared/types';
 import type { GymLocationFormValues } from '@gym/shared/validation/gym-locations';
 
@@ -20,6 +23,22 @@ const toDto = (row: LocationRow): GymLocation => ({
 });
 
 export const gymLocationService = {
+  async resolveActive(ctx: TenantContext, requestedId?: string): Promise<LocationRow> {
+    const active = await ctx.db.gymLocation.findMany({
+      where: { isActive: true },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+    if (requestedId !== undefined) {
+      const location = active.find((item) => item.id === requestedId);
+      if (!location) throw new ValidationError('Choose an active gym location.');
+      return location;
+    }
+    if (active.length !== 1) {
+      throw new ValidationError('Choose an active gym location.');
+    }
+    return active[0];
+  },
+
   // Members only see the locations they can train at.
   async list(ctx: TenantContext): Promise<GymLocation[]> {
     const rows = await ctx.db.gymLocation.findMany({
@@ -34,8 +53,14 @@ export const gymLocationService = {
     input: GymLocationFormValues
   ): Promise<GymLocation> {
     await assertLocationCapacity(ctx.db);
-    const row = await ctx.db.gymLocation.create({
-      data: { gymId: ctx.gymId, ...input },
+    const gym = await ctx.db.gym.findFirst({ where: { id: ctx.gymId } });
+    if (!gym) throw new NotFoundError('Gym not found.');
+    const row = await ctx.db.$transaction(async (tx) => {
+      const location = await tx.gymLocation.create({
+        data: { gymId: ctx.gymId, ...input },
+      });
+      await classService.createDefaults(tx, ctx.gymId, location.id, gym);
+      return location;
     });
     return toDto(row);
   },
@@ -65,26 +90,57 @@ export const gymLocationService = {
     if (!existing) {
       throw new NotFoundError('Location not found.');
     }
-    if (!isActive && existing.isActive) {
-      const activeCount = await ctx.db.gymLocation.count({
-        where: { isActive: true },
-      });
-      if (activeCount <= 1) {
-        throw new ValidationError('At least one location must stay active.');
-      }
-    }
     if (isActive && !existing.isActive) {
       await assertLocationCapacity(ctx.db);
     }
-    const row = await ctx.db.gymLocation.update({
-      where: { id },
-      data: { isActive },
-    });
+    const row = await retryOnConflict(() =>
+      ctx.db.$transaction(
+        async (tx) => {
+          const locations = await tx.gymLocation.findMany({
+            where: { gymId: ctx.gymId },
+          });
+          const current = locations.find((location) => location.id === id);
+          if (!current) throw new NotFoundError('Location not found.');
+          if (isActive && !current.isActive) {
+            const gym = await tx.gym.findFirst({ where: { id: ctx.gymId } });
+            if (!gym) throw new NotFoundError('Gym not found.');
+            const activeClasses = await tx.gymClass.findMany({
+              where: { gymId: ctx.gymId, locationId: id, isActive: true },
+              select: { locationId: true, weekdays: true, startTime: true, endTime: true },
+            });
+            openingHoursService.assertClassesHosted(
+              [{ ...current, isActive: true }],
+              gym,
+              activeClasses
+            );
+          }
+          if (!isActive && current.isActive) {
+            if (locations.filter((location) => location.isActive).length <= 1) {
+              throw new ValidationError(
+                'At least one location must stay active.'
+              );
+            }
+            const activeClasses = await tx.gymClass.findMany({
+              where: { gymId: ctx.gymId, locationId: id, isActive: true },
+              select: { id: true },
+            });
+            if (activeClasses.length > 0) {
+              throw new ValidationError('Hide classes at this location before closing it.');
+            }
+          }
+          return tx.gymLocation.update({
+            where: { id, gymId: ctx.gymId },
+            data: { isActive },
+          });
+        },
+        { isolationLevel: 'Serializable' }
+      )
+    );
     return toDto(row);
   },
 
   // The location a check-in belongs to. A gym with one active location needs no choice; with
-  // several the member picks one. A gym without any (legacy data) records none.
+  // several the member picks one. Check-in rejects a gym without an active location.
   async resolveForCheckIn(
     ctx: TenantContext,
     requestedId?: string
@@ -110,8 +166,8 @@ export const gymLocationService = {
   async createDefault(
     db: Pick<Prisma.TransactionClient, 'gymLocation'>,
     gym: { id: string; address: string; location: string; contactPhone: string }
-  ): Promise<void> {
-    await db.gymLocation.create({
+  ): Promise<string> {
+    const location = await db.gymLocation.create({
       data: {
         gymId: gym.id,
         name: 'Main',
@@ -119,5 +175,6 @@ export const gymLocationService = {
         phone: gym.contactPhone,
       },
     });
+    return location.id;
   },
 };

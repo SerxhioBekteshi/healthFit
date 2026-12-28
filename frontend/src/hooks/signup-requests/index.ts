@@ -28,7 +28,7 @@ export const useSignupRequests = () => {
       id: string;
       input: ApproveSignupRequestValues;
     }) => signupRequestsService.approve(id, input),
-    onSuccess: async () => {
+    onSettled: async () => {
       await Promise.all([
         invalidate(),
         queryClient.invalidateQueries({ queryKey: ['gyms'] }),

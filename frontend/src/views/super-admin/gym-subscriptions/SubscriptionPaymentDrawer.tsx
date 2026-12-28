@@ -1,8 +1,9 @@
 import React, { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { Drawer } from '@/components/ui/Drawer';
-import { FormField, fieldInputClass } from '@/components/common/FormField';
+import { FormField } from '@/components/common/FormField';
+import { Select } from '@/components/ui/Select';
 import { msg, t, translated } from '@/i18n';
 import { formatDay, formatMoney } from '@/utils/format';
 import { subscriptionCycleLabels } from '@/utils/constants/labels';
@@ -30,7 +31,7 @@ export const SubscriptionPaymentDrawer: React.FC<
   SubscriptionPaymentDrawerProps
 > = ({ subscription, isPending, serverError, onSubmit, onClose }) => {
   const {
-    register,
+    control,
     handleSubmit,
     reset,
     formState: { errors },
@@ -84,17 +85,12 @@ export const SubscriptionPaymentDrawer: React.FC<
           label={t('Payment Method')}
           error={errors.paymentMethod?.message}
         >
-          <select
-            id="paymentMethod"
-            className={fieldInputClass}
-            {...register('paymentMethod')}
-          >
-            {Object.entries(methodLabels).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <Controller control={control} name="paymentMethod" render={({ field }) => (
+            <Select id="paymentMethod" label={t('Payment Method')} hideLabel value={field.value}
+              options={(Object.keys(methodLabels) as SubscriptionPaymentValues['paymentMethod'][])
+                .map((value) => ({ value, label: methodLabels[value] }))}
+              onChange={field.onChange} />
+          )} />
         </FormField>
       </form>
     </Drawer>

@@ -61,6 +61,7 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({ classes }) => {
               </View>
               <View style={styles.info}>
                 <Text variant="bodyStrong">{item.name}</Text>
+                <Text variant="caption" tone="accent">{item.locationName}</Text>
                 {item.staffMemberName ? (
                   <Text variant="caption" tone="accent">
                     {t('with {{name}}', { name: item.staffMemberName })}

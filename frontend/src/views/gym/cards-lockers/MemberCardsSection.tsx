@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { FilterSelect } from '@/components/ui/FilterSelect';
 import { Table, type Column } from '@/components/ui/Table';
 import { useAccessSettings } from '@/hooks/access-settings';
 import { useClients } from '@/hooks/clients';
 import { useConfirm } from '@/hooks/confirm';
 import { useMemberCards } from '@/hooks/member-cards';
+import { useGymLocations } from '@/hooks/gym-locations';
 import { useTableController } from '@/hooks/table';
 import { t } from '@/i18n';
 import { formatDate } from '@/utils/format';
@@ -20,6 +22,13 @@ export const MemberCardsSection: React.FC = () => {
   const { cards, isLoading, error, issueCard, setCardActive } =
     useMemberCards();
   const { clients } = useClients();
+  const { locations, activeLocations, error: locationsError } = useGymLocations();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const locationId = searchParams.get('locationId');
+  const selectedLocationId = locations.find((location) => location.id === locationId)?.id
+    ?? activeLocations[0]?.id
+    ?? locations[0]?.id
+    ?? '';
   const { settings } = useAccessSettings();
   const { confirm, dialog } = useConfirm();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -48,6 +57,13 @@ export const MemberCardsSection: React.FC = () => {
       cell: (card) => (
         <span className="font-semibold text-bone">{card.clientName}</span>
       ),
+    },
+    {
+      key: 'location',
+      header: t('Gym location'),
+      sortValue: (card) => card.locationName,
+      searchValue: (card) => card.locationName,
+      cell: (card) => card.locationName,
     },
     {
       key: 'number',
@@ -113,7 +129,10 @@ export const MemberCardsSection: React.FC = () => {
     },
   ];
 
-  const table = useTableController({ rows: cards, columns });
+  const table = useTableController({
+    rows: cards.filter((card) => card.locationId === selectedLocationId),
+    columns,
+  });
 
   return (
     <>
@@ -132,17 +151,29 @@ export const MemberCardsSection: React.FC = () => {
       {setCardActive.error ? (
         <Alert className="mb-4">{setCardActive.error.message}</Alert>
       ) : null}
+      {locationsError ? <Alert className="mb-4">{locationsError.message}</Alert> : null}
 
       <Table
         controller={table}
         rowKey={(card) => card.id}
         isLoading={isLoading}
-        error={error?.message ?? null}
+        error={error?.message ?? locationsError?.message ?? null}
         searchPlaceholder={t('Search cards')}
+        toolbar={
+          <FilterSelect
+            label={t('Gym location')}
+            value={selectedLocationId}
+            options={locations.map((location) => ({ value: location.id, label: location.name }))}
+            onChange={(value) => {
+              setSearchParams({ locationId: value });
+              table.setPage(0);
+            }}
+          />
+        }
         action={
           <Button
             icon="plus"
-            disabled={!settings.cardsEnabled}
+            disabled={!settings.cardsEnabled || !activeLocations.some((location) => location.id === selectedLocationId)}
             onClick={openDrawer}
           >
             {t('Issue card')}
@@ -156,6 +187,8 @@ export const MemberCardsSection: React.FC = () => {
         isOpen={isDrawerOpen}
         clients={clients}
         cards={cards}
+        locations={activeLocations}
+        defaultLocationId={selectedLocationId}
         isPending={issueCard.isPending}
         serverError={issueCard.error ? issueCard.error.message : null}
         onSubmit={onSubmit}

@@ -1,4 +1,4 @@
-import type { Client as ClientRow } from '@prisma/client';
+import { Prisma, type Client as ClientRow } from '@prisma/client';
 import { NotFoundError } from '@/errors';
 import type { TenantContext } from '@/tenant/context';
 import {
@@ -12,7 +12,11 @@ import type {
   UpdateClientValues,
 } from '@gym/shared/validation/clients';
 
-const toDto = (row: ClientRow, withLogin: Set<string>): Client => ({
+const toDto = (
+  row: ClientRow,
+  withLogin: Set<string>,
+  balances: Map<string, Prisma.Decimal>
+): Client => ({
   id: row.id,
   gymId: row.gymId,
   fullName: row.fullName,
@@ -21,13 +25,23 @@ const toDto = (row: ClientRow, withLogin: Set<string>): Client => ({
   gender: row.gender,
   isActive: row.isActive,
   hasLogin: row.userId !== null && withLogin.has(row.userId),
+  balance: (balances.get(row.id) ?? new Prisma.Decimal(0)).toNumber(),
   createdAt: row.createdAt.toISOString(),
   updatedAt: row.updatedAt.toISOString(),
 });
 
-const toDtos = async (rows: ClientRow[]): Promise<Client[]> => {
+const toDtos = async (ctx: TenantContext, rows: ClientRow[]): Promise<Client[]> => {
+  if (rows.length === 0) return [];
   const withLogin = await usersWithLogin(rows.map((row) => row.userId));
-  return rows.map((row) => toDto(row, withLogin));
+  const totals = await ctx.db.balanceTransaction.groupBy({
+    by: ['clientId'],
+    where: { clientId: { in: rows.map((row) => row.id) }, providerStatus: 'paid' },
+    _sum: { amount: true },
+  });
+  const balances = new Map(
+    totals.map((item) => [item.clientId, item._sum.amount ?? new Prisma.Decimal(0)])
+  );
+  return rows.map((row) => toDto(row, withLogin, balances));
 };
 
 export const clientService = {
@@ -35,7 +49,7 @@ export const clientService = {
     const rows = await ctx.db.client.findMany({
       orderBy: { createdAt: 'desc' },
     });
-    return toDtos(rows);
+    return toDtos(ctx, rows);
   },
 
   async get(ctx: TenantContext, id: string): Promise<Client> {
@@ -43,11 +57,11 @@ export const clientService = {
     if (!row) {
       throw new NotFoundError('Client not found.');
     }
-    return (await toDtos([row]))[0];
+    return (await toDtos(ctx, [row]))[0];
   },
 
   async create(ctx: TenantContext, input: CreateClientValues): Promise<Client> {
-    return (await toDtos([await createClientAccount(ctx, input)]))[0];
+    return (await toDtos(ctx, [await createClientAccount(ctx, input)]))[0];
   },
 
   async update(
@@ -55,7 +69,7 @@ export const clientService = {
     id: string,
     input: UpdateClientValues
   ): Promise<Client> {
-    return (await toDtos([await updateClientAccount(ctx, id, input)]))[0];
+    return (await toDtos(ctx, [await updateClientAccount(ctx, id, input)]))[0];
   },
 
   async setActive(

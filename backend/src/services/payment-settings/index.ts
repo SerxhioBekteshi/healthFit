@@ -1,6 +1,7 @@
-import type { Currency, PaymentMethod } from '@prisma/client';
-import { NotFoundError, ValidationError } from '@/errors';
+import { Prisma, type Currency, type PaymentMethod } from '@prisma/client';
+import { ConflictError, NotFoundError, ValidationError } from '@/errors';
 import type { TenantContext } from '@/tenant/context';
+import { retryOnConflict } from '@/utils/transactions';
 import type { PaymentSettings } from '@gym/shared/types';
 import type { PaymentSettingsValues } from '@gym/shared/validation/payment-settings';
 
@@ -34,15 +35,34 @@ export const paymentSettingsService = {
     ctx: TenantContext,
     input: PaymentSettingsValues
   ): Promise<PaymentSettings> {
-    await ctx.db.gym.updateMany({
-      where: { id: ctx.gymId },
-      data: {
-        acceptCard: input.acceptCard,
-        acceptBalance: input.acceptBalance,
-        acceptCash: input.acceptCash,
-      },
-    });
-    return paymentSettingsService.get(ctx);
+    return retryOnConflict(() =>
+      ctx.db.$transaction(
+        async (tx) => {
+          const gym = await tx.gym.findFirst({ where: { id: ctx.gymId } });
+          if (!gym) throw new NotFoundError('Gym not found.');
+          if (gym.acceptBalance && !input.acceptBalance) {
+            const balances = await tx.balanceTransaction.groupBy({
+              by: ['clientId'],
+              where: { providerStatus: 'paid' },
+              _sum: { amount: true },
+            });
+            if (balances.some((item) => item._sum.amount?.greaterThan(0))) {
+              throw new ConflictError('Some clients still have credit on their accounts. Review their balances before turning this off.');
+            }
+          }
+          await tx.gym.updateMany({
+            where: { id: ctx.gymId },
+            data: {
+              acceptCard: input.acceptCard,
+              acceptBalance: input.acceptBalance,
+              acceptCash: input.acceptCash,
+            },
+          });
+          return input;
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
+      )
+    );
   },
 
   // Refuses a payment method the gym has turned off; bank transfer and online are not configurable.

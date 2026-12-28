@@ -3,14 +3,19 @@ import { PrismaClient } from '@prisma/client';
 import type { TenantContext } from '@/tenant/context';
 import { createTenantDb } from '@/tenant/scopedDb';
 import { classService } from '@/services/classes';
+import { gymLocationService } from '@/services/gym-locations';
+import { openingHoursService } from '@/services/opening-hours';
 import { staffMemberService } from '@/services/staff-members';
-import { NotFoundError } from '@/errors';
+import { NotFoundError, ValidationError } from '@/errors';
 import type { ClassFormValues } from '@gym/shared/validation/classes';
 
 const prisma = new PrismaClient();
 
 let gymAId: string;
 let gymBId: string;
+let locationAId: string;
+let locationA2Id: string;
+let locationBId: string;
 
 const adminContext = (gymId: string): TenantContext => ({
   user: {
@@ -34,6 +39,7 @@ const clientContext = (gymId: string): TenantContext => ({
 
 const classInput = (overrides: Partial<ClassFormValues>): ClassFormValues => ({
   name: 'Abs',
+  locationId: locationAId,
   description: '',
   weekdays: [1, 3],
   startTime: '18:00',
@@ -53,6 +59,9 @@ beforeEach(async () => {
   await wipe();
   gymAId = (await prisma.gym.create({ data: { name: 'A' } })).id;
   gymBId = (await prisma.gym.create({ data: { name: 'B' } })).id;
+  locationAId = (await prisma.gymLocation.create({ data: { gymId: gymAId, name: 'Main' } })).id;
+  locationA2Id = (await prisma.gymLocation.create({ data: { gymId: gymAId, name: 'West' } })).id;
+  locationBId = (await prisma.gymLocation.create({ data: { gymId: gymBId, name: 'Other' } })).id;
 });
 
 afterAll(async () => {
@@ -64,6 +73,7 @@ describe('classService', () => {
   it('puts a staff member in front of a class and shows it to members', async () => {
     const admin = adminContext(gymAId);
     const ana = await staffMemberService.create(admin, {
+      locationId: locationAId,
       fullName: 'Ana',
       specialty: 'Abs',
     });
@@ -88,6 +98,7 @@ describe('classService', () => {
   it('does not let one instructor teach two overlapping classes', async () => {
     const admin = adminContext(gymAId);
     const ana = await staffMemberService.create(admin, {
+      locationId: locationAId,
       fullName: 'Ana',
       specialty: '',
     });
@@ -132,6 +143,7 @@ describe('classService', () => {
   it('can edit a class without clashing with itself', async () => {
     const admin = adminContext(gymAId);
     const ana = await staffMemberService.create(admin, {
+      locationId: locationAId,
       fullName: 'Ana',
       specialty: '',
     });
@@ -150,6 +162,7 @@ describe('classService', () => {
   it('only assigns active staff of the same gym', async () => {
     const admin = adminContext(gymAId);
     const other = await staffMemberService.create(adminContext(gymBId), {
+      locationId: locationBId,
       fullName: 'Other',
       specialty: '',
     });
@@ -158,9 +171,13 @@ describe('classService', () => {
     ).rejects.toBeInstanceOf(NotFoundError);
 
     const ana = await staffMemberService.create(admin, {
+      locationId: locationAId,
       fullName: 'Ana',
       specialty: '',
     });
+    await expect(
+      classService.create(admin, classInput({ locationId: locationA2Id, staffMemberId: ana.id }))
+    ).rejects.toThrow('Instructor must belong to this class location.');
     await staffMemberService.setActive(admin, ana.id, false);
     await expect(
       classService.create(admin, classInput({ staffMemberId: ana.id }))
@@ -179,5 +196,78 @@ describe('classService', () => {
     await expect(
       classService.update(adminContext(gymBId), created.id, classInput({}))
     ).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it('scopes classes to a location and never accepts another gym location', async () => {
+    const admin = adminContext(gymAId);
+    await expect(
+      classService.create(admin, classInput({ locationId: locationBId }))
+    ).rejects.toBeInstanceOf(NotFoundError);
+    const main = await classService.create(admin, classInput({}));
+    const west = await classService.create(admin, classInput({ locationId: locationA2Id }));
+    expect(main.locationName).toBe('Main');
+    expect(west.locationName).toBe('West');
+    await classService.update(admin, main.id, classInput({ name: 'Yoga', locationId: locationA2Id }));
+    expect((await classService.list(admin)).filter((item) => item.locationId === locationA2Id)).toHaveLength(2);
+    await expect(
+      classService.update(admin, main.id, classInput({ locationId: locationBId }))
+    ).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it('uses the class location for opening hours and closing checks', async () => {
+    const admin = adminContext(gymAId);
+    const gymClass = await classService.create(admin, classInput({}));
+    const days = Array.from({ length: 7 }, (_, index) => ({
+      weekday: index + 1,
+      opensAt: '06:00',
+      closesAt: '17:00',
+    }));
+    await openingHoursService.update(admin, locationA2Id, { days });
+    await expect(openingHoursService.update(admin, locationAId, { days }))
+      .rejects.toBeInstanceOf(ValidationError);
+    await expect(gymLocationService.setActive(admin, locationAId, false))
+      .rejects.toThrow('Hide classes at this location');
+    await classService.setActive(admin, gymClass.id, false);
+    await gymLocationService.setActive(admin, locationAId, false);
+    expect(await classService.list(clientContext(gymAId))).toHaveLength(0);
+    await expect(classService.setActive(admin, gymClass.id, true))
+      .rejects.toBeInstanceOf(ValidationError);
+  });
+
+  it('seeds each new location independently', async () => {
+    const admin = adminContext(gymAId);
+    await prisma.gym.update({ where: { id: gymAId }, data: { opensAt: '08:00', closesAt: '20:00' } });
+    const location = await gymLocationService.create(admin, {
+      name: 'New', address: 'Street 2', phone: '', latitude: 41, longitude: 19, mapUrl: '',
+    });
+    const seeded = (await classService.list(admin)).filter((item) => item.locationId === location.id);
+    expect(seeded).toHaveLength(8);
+    expect(seeded.every((item) => item.staffMemberId === null)).toBe(true);
+    expect(seeded.find((item) => item.name === 'Spinning')?.isActive).toBe(false);
+    const active = seeded.find((item) => item.isActive);
+    if (!active) throw new Error('Expected an active default class.');
+    await classService.setActive(admin, active.id, false);
+    expect((await classService.list(admin)).filter((item) => item.locationId === location.id && item.isActive)).toHaveLength(
+      seeded.filter((item) => item.isActive).length - 1
+    );
+  });
+
+  it('keeps staff at their location until their classes are reassigned', async () => {
+    const admin = adminContext(gymAId);
+    await expect(
+      staffMemberService.create(admin, { locationId: locationBId, fullName: 'Other', specialty: '' })
+    ).rejects.toBeInstanceOf(NotFoundError);
+    const staff = await staffMemberService.create(admin, {
+      locationId: locationAId, fullName: 'Coach', specialty: '',
+    });
+    const gymClass = await classService.create(admin, classInput({ staffMemberId: staff.id }));
+    await expect(
+      staffMemberService.update(admin, staff.id, { locationId: locationA2Id, fullName: 'Coach', specialty: '' })
+    ).rejects.toBeInstanceOf(ValidationError);
+    await classService.update(admin, gymClass.id, classInput({ staffMemberId: '' }));
+    const moved = await staffMemberService.update(admin, staff.id, {
+      locationId: locationA2Id, fullName: 'Coach', specialty: '',
+    });
+    expect(moved.locationName).toBe('West');
   });
 });

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ClientInviteDialog } from '@/components/clients/ClientInviteDialog';
 import { GymJoinDialog } from '@/components/clients/GymJoinDialog';
 import {
@@ -26,6 +27,8 @@ import { ClientsTable } from './ClientsTable';
 import { groupMemberships, summaryMembership } from './membershipSummary';
 
 export const ClientsPage: React.FC = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const creditOnly = searchParams.get('credit') === 'positive';
   const {
     clients,
     isLoading,
@@ -214,9 +217,26 @@ export const ClientsPage: React.FC = () => {
 
   return (
     <>
-      <PageHeader
-        title={t('Clients')}
-        actions={
+      <PageHeader title={t('Clients')} />
+      {setClientActive.error ? (
+        <Alert className="mb-4">{setClientActive.error.message}</Alert>
+      ) : null}
+      <ClientsTable
+        clients={clients}
+        columns={columns}
+        activeMembershipIds={activeMembershipIds}
+        creditOnly={creditOnly}
+        onCreditFilterChange={(enabled) => {
+          setSearchParams((current) => {
+            const next = new URLSearchParams(current);
+            if (enabled) next.set('credit', 'positive');
+            else next.delete('credit');
+            return next;
+          });
+        }}
+        isLoading={isLoading || membershipsLoading}
+        error={error?.message ?? membershipsError?.message ?? null}
+        action={
           <div className="flex flex-wrap gap-2">
             <Button
               variant="secondary"
@@ -230,16 +250,6 @@ export const ClientsPage: React.FC = () => {
             </Button>
           </div>
         }
-      />
-      {setClientActive.error ? (
-        <Alert className="mb-4">{setClientActive.error.message}</Alert>
-      ) : null}
-      <ClientsTable
-        clients={clients}
-        columns={columns}
-        activeMembershipIds={activeMembershipIds}
-        isLoading={isLoading || membershipsLoading}
-        error={error?.message ?? membershipsError?.message ?? null}
       />
       <ClientFormDrawer
         isOpen={isDrawerOpen}

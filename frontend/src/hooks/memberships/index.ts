@@ -52,6 +52,7 @@ export const useMemberships = () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: membershipsQueryKey }),
       queryClient.invalidateQueries({ queryKey: ['balance'] }),
+      queryClient.invalidateQueries({ queryKey: ['clients'] }),
       queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
     ]);
   };

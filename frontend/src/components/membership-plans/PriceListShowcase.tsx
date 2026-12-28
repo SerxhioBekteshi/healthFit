@@ -37,12 +37,16 @@ export const PriceListShowcase: React.FC<PriceListShowcaseProps> = ({
   return (
     <div className="space-y-8">
       {offers.map((group) => (
-        <OfferPlans
+        <div
           key={group.offer.id}
-          group={group}
-          onSelect={onSelectPlan}
-          disabled={disabled}
-        />
+          className={group.items.length === 1 ? 'mx-auto max-w-xl' : 'mx-auto max-w-2xl'}
+        >
+          <OfferPlans
+            group={group}
+            onSelect={onSelectPlan}
+            disabled={disabled}
+          />
+        </div>
       ))}
       <PriceMatrix plans={plans} onSelect={onSelectPlan} disabled={disabled} />
 

@@ -1,11 +1,12 @@
 import React, { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { FormField, fieldInputClass } from '@/components/common/FormField';
 import { Button } from '@/components/ui/Button';
 import { Drawer } from '@/components/ui/Drawer';
+import { Select } from '@/components/ui/Select';
 import { t } from '@/i18n';
-import type { Client, MemberCard } from '@gym/shared/types';
+import type { Client, GymLocation, MemberCard } from '@gym/shared/types';
 import {
   issueCardSchema,
   type IssueCardValues,
@@ -15,6 +16,8 @@ interface MemberCardFormDrawerProps {
   isOpen: boolean;
   clients: Client[];
   cards: MemberCard[];
+  locations: GymLocation[];
+  defaultLocationId: string;
   // Member picked when the drawer opens, e.g. from a row action.
   clientId?: string;
   isPending: boolean;
@@ -27,6 +30,8 @@ export const MemberCardFormDrawer: React.FC<MemberCardFormDrawerProps> = ({
   isOpen,
   clients,
   cards,
+  locations,
+  defaultLocationId,
   clientId,
   isPending,
   serverError,
@@ -35,6 +40,7 @@ export const MemberCardFormDrawer: React.FC<MemberCardFormDrawerProps> = ({
 }) => {
   const {
     register,
+    control,
     handleSubmit,
     reset,
     setValue,
@@ -43,8 +49,8 @@ export const MemberCardFormDrawer: React.FC<MemberCardFormDrawerProps> = ({
   } = useForm<IssueCardValues>({ resolver: zodResolver(issueCardSchema) });
 
   useEffect(() => {
-    if (isOpen) reset({ clientId: clientId ?? '', number: '' });
-  }, [isOpen, clientId, reset]);
+    if (isOpen) reset({ clientId: clientId ?? '', locationId: defaultLocationId, number: '' });
+  }, [isOpen, clientId, defaultLocationId, reset]);
 
   const activeClients = clients
     .filter((client) => client.isActive)
@@ -67,23 +73,25 @@ export const MemberCardFormDrawer: React.FC<MemberCardFormDrawerProps> = ({
       serverError={serverError}
     >
       <form className="grid gap-4" onSubmit={handleSubmit(onSubmit)}>
+        <FormField id="cardLocation" label={t('Gym location')} error={errors.locationId?.message}>
+          <Controller control={control} name="locationId" render={({ field }) => (
+            <Select id="cardLocation" label={t('Gym location')} hideLabel value={field.value ?? ''}
+              options={[{ value: '', label: t('Choose a gym location') },
+                ...locations.map((location) => ({ value: location.id, label: location.name }))]}
+              onChange={field.onChange} />
+          )} />
+        </FormField>
         <FormField
           id="cardClient"
           label={t('Member')}
           error={errors.clientId?.message}
         >
-          <select
-            id="cardClient"
-            className={fieldInputClass}
-            {...register('clientId')}
-          >
-            <option value="">{t('Select a member...')}</option>
-            {activeClients.map((client) => (
-              <option key={client.id} value={client.id}>
-                {client.fullName}
-              </option>
-            ))}
-          </select>
+          <Controller control={control} name="clientId" render={({ field }) => (
+            <Select id="cardClient" label={t('Member')} hideLabel value={field.value ?? ''}
+              options={[{ value: '', label: t('Select a member...') },
+                ...activeClients.map((client) => ({ value: client.id, label: client.fullName }))]}
+              onChange={field.onChange} />
+          )} />
         </FormField>
 
         <FormField

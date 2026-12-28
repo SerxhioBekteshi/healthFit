@@ -6,8 +6,14 @@ const locationsQueryKey = ['gym-locations'] as const;
 
 export const useGymLocations = () => {
   const queryClient = useQueryClient();
-  const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: locationsQueryKey });
+  const invalidate = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: locationsQueryKey }),
+      queryClient.invalidateQueries({ queryKey: ['opening-hours'] }),
+      queryClient.invalidateQueries({ queryKey: ['classes'] }),
+      queryClient.invalidateQueries({ queryKey: ['staff-members'] }),
+    ]);
+  };
 
   const locationsQuery = useQuery({
     queryKey: locationsQueryKey,

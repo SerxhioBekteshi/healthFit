@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { Drawer } from '@/components/ui/Drawer';
+import { Select } from '@/components/ui/Select';
 import { FormField, fieldInputClass } from '@/components/common/FormField';
 import { t } from '@/i18n';
 import type { Gym, GymAdmin } from '@gym/shared/types';
@@ -40,6 +41,7 @@ export const GymAdminFormDrawer: React.FC<GymAdminFormDrawerProps> = ({
   const isEditing = gymAdmin !== null;
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors },
@@ -118,18 +120,12 @@ export const GymAdminFormDrawer: React.FC<GymAdminFormDrawerProps> = ({
           label={t('Assigned Gym')}
           error={errors.assignedGymId?.message}
         >
-          <select
-            id="assignedGymId"
-            className={fieldInputClass}
-            {...register('assignedGymId')}
-          >
-            <option value="">{t('Select a gym...')}</option>
-            {gyms.map((gym) => (
-              <option key={gym.id} value={gym.id}>
-                {gym.name}
-              </option>
-            ))}
-          </select>
+          <Controller control={control} name="assignedGymId" render={({ field }) => (
+            <Select id="assignedGymId" label={t('Assigned Gym')} hideLabel value={field.value}
+              options={[{ value: '', label: t('Select a gym...') },
+                ...gyms.map((gym) => ({ value: gym.id, label: gym.name }))]}
+              onChange={field.onChange} />
+          )} />
         </FormField>
       </form>
     </Drawer>

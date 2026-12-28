@@ -11,6 +11,8 @@ export interface Client {
   isActive: boolean;
   // False until the client has a password (created without one, waiting for the invite link).
   hasLogin: boolean;
+  // Sum of settled ledger entries; never a separate stored balance.
+  balance: number;
   createdAt: string;
   updatedAt: string;
 }

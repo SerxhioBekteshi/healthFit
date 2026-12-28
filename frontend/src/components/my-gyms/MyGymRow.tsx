@@ -1,5 +1,5 @@
 import React from 'react';
-import { fieldInputClass } from '@/components/common/FormField';
+import { Select } from '@/components/ui/Select';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -63,22 +63,16 @@ export const MyGymRow: React.FC<MyGymRowProps> = ({
 
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
       {gymCount > 1 ? (
-        <label className="flex items-center gap-2 text-xs text-bone/60">
-          {t('Order')}
-          <select
-            aria-label={t('Order of {{gym}}', { gym: gym.name })}
-            className={`${fieldInputClass} !w-auto !py-1.5`}
-            value={gym.rank}
-            disabled={isBusy}
-            onChange={(event) => onRank(gym.gymId, Number(event.target.value))}
-          >
-            {Array.from({ length: gymCount }, (_, index) => (
-              <option key={index} value={index + 1}>
-                {gymRankLabel(index + 1)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Select
+          label={t('Order of {{gym}}', { gym: gym.name })}
+          value={String(gym.rank)}
+          disabled={isBusy}
+          options={Array.from({ length: gymCount }, (_, index) => ({
+            value: String(index + 1),
+            label: gymRankLabel(index + 1),
+          }))}
+          onChange={(value) => onRank(gym.gymId, Number(value))}
+        />
       ) : (
         <span />
       )}

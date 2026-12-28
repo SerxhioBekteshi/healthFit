@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { PrismaClient } from '@prisma/client';
-import { ValidationError } from '@/errors';
+import { ConflictError, ValidationError } from '@/errors';
 import { balanceService } from '@/services/balance';
 import { membershipPlanService } from '@/services/membership-plans';
 import { membershipService } from '@/services/memberships';
@@ -90,6 +90,7 @@ beforeEach(async () => {
   await wipe();
   gymId = (await prisma.gym.create({ data: { name: 'A' } })).id;
   otherGymId = (await prisma.gym.create({ data: { name: 'B' } })).id;
+  await prisma.gymLocation.create({ data: { gymId, name: 'Main' } });
   clientId = (
     await prisma.client.create({
       data: {
@@ -148,6 +149,28 @@ describe('paymentSettingsService', () => {
     expect(
       paymentSettingsSchema.safeParse({ ...off, acceptCash: true }).success
     ).toBe(true);
+  });
+
+  it('refuses to disable credit while any member has a positive settled balance', async () => {
+    await fund('20.00');
+    await prisma.client.update({ where: { id: clientId }, data: { isActive: false } });
+    const otherClient = await prisma.client.create({
+      data: { gymId: otherGymId, fullName: 'Elsewhere', email: 'elsewhere@test.dev' },
+    });
+    await prisma.balanceTransaction.create({
+      data: { gymId: otherGymId, clientId: otherClient.id, type: 'deposit', amount: '50.00', paymentMethod: 'cash', providerStatus: 'paid' },
+    });
+    await expect(settings({ acceptBalance: false })).rejects.toBeInstanceOf(ConflictError);
+    expect((await paymentSettingsService.get(adminContext(gymId))).acceptBalance).toBe(true);
+
+    await prisma.balanceTransaction.create({
+      data: { gymId, clientId, type: 'purchase', amount: '-20.00', paymentMethod: 'balance', providerStatus: 'paid' },
+    });
+    await prisma.balanceTransaction.create({
+      data: { gymId, clientId, type: 'deposit', amount: '100.00', paymentMethod: 'cash', providerStatus: 'pending' },
+    });
+    await settings({ acceptBalance: false });
+    expect((await paymentSettingsService.get(adminContext(gymId))).acceptBalance).toBe(false);
   });
 });
 
@@ -235,7 +258,6 @@ describe('payment settings are enforced', () => {
   });
 
   it('refuses the balance and top-ups when credit is off', async () => {
-    await fund('100.00');
     await settings({ acceptBalance: false });
     const ctx = clientContext();
 

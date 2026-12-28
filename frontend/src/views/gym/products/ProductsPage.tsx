@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ProductImage } from '@/components/products/ProductImage';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { FilterSelect } from '@/components/ui/FilterSelect';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Table, type Column } from '@/components/ui/Table';
 import { useProducts } from '@/hooks/products';
+import { useGymLocations } from '@/hooks/gym-locations';
 import { useTableController } from '@/hooks/table';
 import { t } from '@/i18n';
 import { formatMoney } from '@/utils/format';
@@ -26,6 +29,13 @@ export const ProductsPage: React.FC = () => {
     updateProduct,
     setProductActive,
   } = useProducts();
+  const { locations, activeLocations, error: locationsError } = useGymLocations();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const locationId = searchParams.get('locationId');
+  const selectedLocationId = locations.find((location) => location.id === locationId)?.id
+    ?? activeLocations[0]?.id
+    ?? locations[0]?.id
+    ?? '';
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
 
@@ -79,6 +89,13 @@ export const ProductsPage: React.FC = () => {
           </div>
         </div>
       ),
+    },
+    {
+      key: 'location',
+      header: t('Gym location'),
+      sortValue: (product) => product.locationName,
+      searchValue: (product) => product.locationName,
+      cell: (product) => product.locationName,
     },
     {
       key: 'price',
@@ -152,30 +169,46 @@ export const ProductsPage: React.FC = () => {
     },
   ];
 
-  const table = useTableController({ rows: products, columns });
+  const table = useTableController({
+    rows: products.filter((product) => product.locationId === selectedLocationId),
+    columns,
+  });
 
   return (
     <>
       <PageHeader
         title={t('Counter')}
         accent={t('products')}
-        actions={
-          <Button icon="plus" onClick={() => openDrawer(null)}>
-            {t('Create product')}
-          </Button>
-        }
       />
 
       {setProductActive.error ? (
         <Alert className="mb-4">{setProductActive.error.message}</Alert>
       ) : null}
+      {locationsError ? <Alert className="mb-4">{locationsError.message}</Alert> : null}
 
       <Table
         controller={table}
         rowKey={(product) => product.id}
         isLoading={isLoading}
-        error={error?.message ?? null}
+        error={error?.message ?? locationsError?.message ?? null}
         searchPlaceholder={t('Search products')}
+        toolbar={
+          <FilterSelect
+            label={t('Gym location')}
+            value={selectedLocationId}
+            options={locations.map((location) => ({ value: location.id, label: location.name }))}
+            onChange={(value) => {
+              setSearchParams({ locationId: value });
+              table.setPage(0);
+            }}
+          />
+        }
+        action={
+          <Button icon="plus" disabled={!activeLocations.some((location) => location.id === selectedLocationId)}
+            onClick={() => openDrawer(null)}>
+            {t('Create product')}
+          </Button>
+        }
         emptyTitle={t('No products yet')}
         emptyHint={t('Add something your members can buy.')}
       />
@@ -183,6 +216,8 @@ export const ProductsPage: React.FC = () => {
       <ProductFormDrawer
         isOpen={isDrawerOpen}
         product={editing}
+        locations={locations}
+        defaultLocationId={selectedLocationId}
         isPending={saveMutation.isPending}
         serverError={serverError}
         onSubmit={onSubmit}

@@ -138,6 +138,22 @@ describe('clientService', () => {
     expect(untouched.fullName).toBe('Test Client');
   });
 
+  it('lists only settled ledger credit in each client balance', async () => {
+    const ctxA = contextFor(gymAId);
+    const mine = await clientService.create(ctxA, clientInput('credit@test.dev'));
+    const foreign = await clientService.create(contextFor(gymBId), clientInput('foreign@test.dev'));
+    await prisma.balanceTransaction.createMany({
+      data: [
+        { gymId: gymAId, clientId: mine.id, type: 'deposit', amount: '50.00', paymentMethod: 'cash', providerStatus: 'paid' },
+        { gymId: gymAId, clientId: mine.id, type: 'purchase', amount: '-15.00', paymentMethod: 'balance', providerStatus: 'paid' },
+        { gymId: gymAId, clientId: mine.id, type: 'deposit', amount: '90.00', paymentMethod: 'cash', providerStatus: 'pending' },
+        { gymId: gymBId, clientId: foreign.id, type: 'deposit', amount: '100.00', paymentMethod: 'cash', providerStatus: 'paid' },
+      ],
+    });
+    expect((await clientService.list(ctxA)).map((client) => [client.id, client.balance])).toEqual([[mine.id, 35]]);
+    expect((await clientService.get(ctxA, mine.id)).balance).toBe(35);
+  });
+
   it('syncs the login email and toggles status', async () => {
     const ctxA = contextFor(gymAId);
     const created = await clientService.create(

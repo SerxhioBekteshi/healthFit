@@ -2,14 +2,17 @@ import { hashPassword } from 'better-auth/crypto';
 import type { SignupRequest as RequestRow } from '@prisma/client';
 import { createCredentialUser } from '@/auth/credentials';
 import {
+  AppError,
   ConflictError,
   NotFoundError,
   ValidationError,
   isUniqueViolation,
 } from '@/errors';
+import { sendMail } from '@/mail';
 import { gymSubscriptionService } from '@/services/gym-subscriptions';
 import { gymService } from '@/services/gyms';
 import { assertOwnDomain } from '@/services/gyms/domains';
+import { approvalEmail } from '@/services/signup-requests/approvalEmail';
 import type { PlatformContext, PublicContext } from '@/tenant/context';
 import { retryOnConflict } from '@/utils/transactions';
 import type { SignupRequest } from '@gym/shared/types';
@@ -254,6 +257,19 @@ export const signupRequestService = {
         throw new ConflictError('That subdomain or domain is already in use.');
       }
       throw error;
+    }
+    try {
+      await sendMail(approvalEmail(request.ownerName, request.gymName, request.email));
+    } catch (error) {
+      console.error(
+        `[mail] approval notification failed for request ${id}:`,
+        error instanceof Error ? error.message : String(error)
+      );
+      throw new AppError(
+        'The gym and login were created, but the approval email could not be sent. Do not approve the request again; contact the owner directly.',
+        503,
+        'APPROVED_EMAIL_FAILED'
+      );
     }
     return toDto(row);
   },

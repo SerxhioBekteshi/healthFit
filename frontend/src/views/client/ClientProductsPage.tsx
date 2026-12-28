@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ProductImage } from '@/components/products/ProductImage';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useBalance } from '@/hooks/balance';
 import { useProducts } from '@/hooks/products';
+import { useGymLocations } from '@/hooks/gym-locations';
 import { usePaymentSettings } from '@/hooks/payment-settings';
 import {
   PREPARED_WARNING,
@@ -20,6 +23,12 @@ type Feedback = { type: 'success' | 'error'; message: string } | null;
 export const ClientProductsPage: React.FC = () => {
   const { balance } = useBalance();
   const { products, isLoading, error, purchaseProduct } = useProducts();
+  const { activeLocations, isLoading: locationsLoading, error: locationsError } = useGymLocations();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const locationId = activeLocations.find((item) => item.id === searchParams.get('locationId'))?.id
+    ?? activeLocations[0]?.id;
+  const visibleProducts = products.filter((item) => item.locationId === locationId);
+  const loading = isLoading || locationsLoading;
   const { settings } = usePaymentSettings();
   const [feedback, setFeedback] = useState<Feedback>(null);
 
@@ -58,6 +67,20 @@ export const ClientProductsPage: React.FC = () => {
         }
       />
 
+      {activeLocations.length > 1 && !locationsError ? (
+        <div className="mb-5">
+          <Select
+            variant="filter"
+            label={t('Gym location')}
+            value={locationId ?? ''}
+            options={activeLocations.map((item) => ({ value: item.id, label: item.name }))}
+            onChange={(value) => {
+              setSearchParams({ locationId: value });
+              setFeedback(null);
+            }}
+          />
+        </div>
+      ) : null}
       {feedback ? (
         <Alert
           className="mb-5"
@@ -74,8 +97,9 @@ export const ClientProductsPage: React.FC = () => {
         </Alert>
       )}
       {error ? <Alert>{error.message}</Alert> : null}
+      {locationsError ? <Alert>{locationsError.message}</Alert> : null}
 
-      {isLoading ? (
+      {loading ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {[0, 1, 2].map((item) => (
             <Skeleton key={item} className="h-40" />
@@ -83,15 +107,15 @@ export const ClientProductsPage: React.FC = () => {
         </div>
       ) : null}
 
-      {!isLoading && !error && products.length === 0 ? (
+      {!loading && !error && !locationsError && visibleProducts.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-white/15 px-6 py-16 text-center text-sm text-bone/55">
-          {t('No products available at your gym right now.')}
+          {t('No products available at this location.')}
         </div>
       ) : null}
 
-      {products.length > 0 ? (
+      {!loading && !error && !locationsError && visibleProducts.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {products.map((product) => {
+          {visibleProducts.map((product) => {
             const prepared = isPreparedCategory(product.category);
             const affordable = balance >= product.price;
             return (
@@ -110,6 +134,7 @@ export const ClientProductsPage: React.FC = () => {
                     <p className="text-lg font-semibold text-bone">
                       {product.name}
                     </p>
+                    <p className="text-xs text-bone/60">{product.locationName}</p>
                     <p className="mt-1 text-xs text-bone/45">
                       {prepared ? (
                         productCategoryLabels[product.category]

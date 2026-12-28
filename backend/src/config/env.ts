@@ -29,7 +29,7 @@ export const env = {
   },
   // Uploaded gym photos; relative paths resolve from the backend working directory.
   uploadsDir: path.resolve(process.env.UPLOADS_DIR ?? 'uploads'),
-  // Outgoing email (sign-up verification codes, client invites). Real sending is OFF unless
+  // Outgoing email (sign-up codes, client invites, approval notices). Real sending is OFF unless
   // MAIL_ENABLED=true: otherwise development only logs the mail, and production refuses to send.
   mail: {
     enabled: process.env.MAIL_ENABLED === 'true',
@@ -52,7 +52,7 @@ export const env = {
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean),
-  // Where the web app lives; the links in emails (client invites) start with it.
+  // Where the web app lives; emailed sign-in and invite links start with it.
   webOrigin: (
     process.env.WEB_ORIGIN ??
     process.env.CORS_ORIGINS?.split(',')[0]?.trim() ??
@@ -68,6 +68,8 @@ export const env = {
   // Days after the due date before an unpaid gym is closed.
   subscriptionGraceDays:
     Number.isInteger(graceDays) && graceDays >= 0 ? graceDays : 7,
+  stripeSecretKey: process.env.STRIPE_SECRET_KEY ?? '',
+  stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET ?? '',
   // Whether the server closes unpaid gyms by itself (every few hours); on by default in production.
   autoSuspendUnpaid:
     (process.env.AUTO_SUSPEND_UNPAID ??

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const issueCardSchema = z.object({
+  locationId: z.string().min(1, 'Select a gym location.').optional(),
   clientId: z.string().trim().min(1, 'Select a member.'),
   number: z
     .string()

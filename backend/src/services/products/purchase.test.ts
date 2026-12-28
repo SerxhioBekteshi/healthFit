@@ -13,6 +13,7 @@ let gymBId: string;
 let clientAId: string;
 let clientBId: string;
 let productAId: string;
+let locationAId: string;
 
 const adminContext = (gymId: string): TenantContext => ({
   user: {
@@ -57,6 +58,10 @@ beforeEach(async () => {
   await wipe();
   gymAId = (await prisma.gym.create({ data: { name: 'A' } })).id;
   gymBId = (await prisma.gym.create({ data: { name: 'B' } })).id;
+  locationAId = (await prisma.gymLocation.create({
+    data: { gymId: gymAId, name: 'Main' },
+  })).id;
+  await prisma.gymLocation.create({ data: { gymId: gymBId, name: 'Main' } });
   clientAId = (
     await prisma.client.create({
       data: { gymId: gymAId, fullName: 'A', email: 'a@test.dev' },
@@ -264,6 +269,50 @@ describe('balanceService', () => {
 });
 
 describe('productService', () => {
+  it('keeps stock and availability attached to a location', async () => {
+    const admin = adminContext(gymAId);
+    const second = await prisma.gymLocation.create({
+      data: { gymId: gymAId, name: 'Branch' },
+    });
+    await expect(
+      productService.create(admin, { name: 'No location', price: 2, stock: 1 })
+    ).rejects.toBeInstanceOf(ValidationError);
+    await expect(
+      productService.create(admin, {
+        locationId: (await prisma.gymLocation.findFirstOrThrow({ where: { gymId: gymBId } })).id,
+        name: 'Foreign', price: 2, stock: 1,
+      })
+    ).rejects.toBeInstanceOf(ValidationError);
+    const branch = await productService.create(admin, {
+      locationId: second.id, name: 'Shake', price: 4.5, stock: 8,
+    });
+    expect(branch).toMatchObject({ locationId: second.id, locationName: 'Branch', stock: 8 });
+    expect((await productService.list(admin)).map((product) => product.locationId).sort())
+      .toEqual([locationAId, second.id].sort());
+
+    await prisma.gymLocation.update({ where: { id: second.id }, data: { isActive: false } });
+    expect((await productService.list(clientContext(gymAId, clientAId))).map((product) => product.id))
+      .not.toContain(branch.id);
+    await expect(
+      productService.sell(admin, branch.id, { paymentMethod: 'cash' })
+    ).rejects.toBeInstanceOf(NotFoundError);
+    expect(await stockOf(branch.id)).toBe(8);
+    await expect(
+      productService.update(admin, productAId, {
+        locationId: second.id, name: 'Shake', price: 4.5, stock: 3,
+      })
+    ).rejects.toBeInstanceOf(ValidationError);
+    await prisma.gymLocation.update({ where: { id: second.id }, data: { isActive: true } });
+    const moved = await productService.update(admin, productAId, {
+      locationId: second.id, name: 'Shake', price: 4.5, stock: 3,
+    });
+    expect(moved).toMatchObject({ locationId: second.id, locationName: 'Branch', stock: 3 });
+    const renamed = await productService.update(admin, productAId, {
+      name: 'Water', price: 4.5, stock: 3,
+    });
+    expect(renamed.locationId).toBe(second.id);
+  });
+
   it('shows clients only active products that are in stock', async () => {
     const admin = adminContext(gymAId);
     await productService.create(admin, { name: 'Empty', price: 1, stock: 0 });

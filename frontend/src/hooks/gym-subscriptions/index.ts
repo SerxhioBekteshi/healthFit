@@ -12,11 +12,23 @@ const paymentsKey = ['billings'] as const;
 const myBillingKey = ['gym-subscriptions', 'mine'] as const;
 
 // Gym admin: the gym's own plan and address, and the check of its own domain's DNS records.
-export const useMyBilling = () => {
+export const useMyBilling = (awaitingSessionId: string | null = null) => {
   const queryClient = useQueryClient();
   const billingQuery = useQuery({
     queryKey: myBillingKey,
     queryFn: gymSubscriptionsService.mine,
+    refetchInterval: (query) =>
+      awaitingSessionId && !query.state.data?.payments.some(
+        (payment) => payment.providerReference === awaitingSessionId
+      )
+        ? 5000
+        : false,
+  });
+
+  const startRenewal = useMutation({
+    meta: { success: 'Opening secure checkout.' },
+    mutationFn: gymSubscriptionsService.startRenewal,
+    onSuccess: ({ url }) => window.location.assign(url),
   });
 
   const verifyOwnDomain = useMutation({
@@ -30,6 +42,7 @@ export const useMyBilling = () => {
     isLoading: billingQuery.isLoading,
     error: billingQuery.error,
     verifyOwnDomain,
+    startRenewal,
   };
 };
 

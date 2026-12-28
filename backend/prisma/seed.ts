@@ -487,23 +487,24 @@ const sellProduct = async (
 // ---------------------------------------------------------------------------
 
 // Every gym starts with the default timetable and no instructors.
-const createDefaultClasses = (gymId: string) =>
+const createDefaultClasses = (gymId: string, locationId: string) =>
   prisma.gymClass.createMany({
-    data: DEFAULT_CLASSES.map((item) => ({ gymId, ...item })),
+    data: DEFAULT_CLASSES.map((item) => ({ gymId, locationId, ...item })),
   });
 
 // Alpha also has staff, put in front of some of the default classes.
-const createAlphaStaff = async (gymId: string): Promise<void> => {
+const createAlphaStaff = async (gymId: string, locationId: string): Promise<void> => {
   const [marina, eni, dritan] = await Promise.all(
     [
       { fullName: 'Marina Dervishi', specialty: 'Abs & core' },
       { fullName: 'Eni Kola', specialty: 'Aerobics & dance' },
       { fullName: 'Dritan Berisha', specialty: 'Strength & conditioning' },
-    ].map((staff) => prisma.staffMember.create({ data: { gymId, ...staff } }))
+    ].map((staff) => prisma.staffMember.create({ data: { gymId, locationId, ...staff } }))
   );
   await prisma.staffMember.create({
     data: {
       gymId,
+      locationId,
       fullName: 'Old Coach',
       specialty: 'Left the gym',
       isActive: false,
@@ -517,7 +518,7 @@ const createAlphaStaff = async (gymId: string): Promise<void> => {
   ];
   for (const [names, staffMemberId] of instructors) {
     await prisma.gymClass.updateMany({
-      where: { gymId, name: { in: names } },
+      where: { gymId, locationId, name: { in: names } },
       data: { staffMemberId },
     });
   }
@@ -584,8 +585,6 @@ const seedAlpha = async () => {
   const plans = await createPlans(gym.id);
   await createPriceListNotes(gym.id);
   await createDemoOffers(gym.id, plans);
-  await createDefaultClasses(gym.id);
-  await createAlphaStaff(gym.id);
   const locations = await createLocations(gym, [
     {
       name: 'Alpha Kavaje',
@@ -603,6 +602,10 @@ const seedAlpha = async () => {
       mapUrl: 'https://www.google.com/maps/search/?api=1&query=41.3197,19.8186',
     },
   ]);
+  for (const locationId of locations) {
+    await createDefaultClasses(gym.id, locationId);
+  }
+  await createAlphaStaff(gym.id, locations[0]);
 
   // Changing-room lockers (locked with a key) at the first location.
   await prisma.locker.createMany({
@@ -630,7 +633,7 @@ const seedAlpha = async () => {
   await deposit(gym, alex, '6000.00', 'cash', -9);
   await visits(gym, alex, alexMembership, [1, 2, 4, 5, 7, 8], locations);
   await prisma.memberCard.create({
-    data: { gymId: gym.id, clientId: alex.id, number: 'ALEX-1001' },
+    data: { gymId: gym.id, locationId: locations[0], clientId: alex.id, number: 'ALEX-1001' },
   });
 
   // Visit pack with 7 of 10 visits left.
@@ -650,7 +653,7 @@ const seedAlpha = async () => {
   await deposit(gym, ana, '2000.00', 'card', -15);
   await visits(gym, ana, anaMembership, [3, 6, 12], [locations[1]]);
   await prisma.memberCard.create({
-    data: { gymId: gym.id, clientId: ana.id, number: 'ANA-3003' },
+    data: { gymId: gym.id, locationId: locations[1], clientId: ana.id, number: 'ANA-3003' },
   });
 
   // Currently inside the gym (checked in 40 minutes ago).
@@ -674,7 +677,7 @@ const seedAlpha = async () => {
     },
   });
   await prisma.memberCard.create({
-    data: { gymId: gym.id, clientId: jon.id, number: 'JON-2002' },
+    data: { gymId: gym.id, locationId: locations[0], clientId: jon.id, number: 'JON-2002' },
   });
 
   // Expired membership: cannot check in until renewed.
@@ -696,6 +699,7 @@ const seedAlpha = async () => {
     data: [
       {
         gymId: gym.id,
+        locationId: locations[0],
         clientId: mira.id,
         number: 'MIRA-4000',
         isActive: false,
@@ -704,6 +708,7 @@ const seedAlpha = async () => {
       },
       {
         gymId: gym.id,
+        locationId: locations[0],
         clientId: mira.id,
         number: 'MIRA-4004',
         issuedAt: instant(-45),
@@ -722,7 +727,7 @@ const seedAlpha = async () => {
     pending: true,
   });
   await prisma.memberCard.create({
-    data: { gymId: gym.id, clientId: leo.id, number: 'LEO-5005' },
+    data: { gymId: gym.id, locationId: locations[0], clientId: leo.id, number: 'LEO-5005' },
   });
 
   // Deactivated member.
@@ -734,6 +739,7 @@ const seedAlpha = async () => {
   await prisma.memberCard.create({
     data: {
       gymId: gym.id,
+      locationId: locations[0],
       clientId: sara.id,
       number: 'SARA-6006',
       isActive: false,
@@ -746,6 +752,7 @@ const seedAlpha = async () => {
   const water = await prisma.product.create({
     data: {
       gymId: gym.id,
+      locationId: locations[0],
       name: 'Water 500ml',
       category: 'drink',
       price: '1.00',
@@ -756,6 +763,7 @@ const seedAlpha = async () => {
   const shake = await prisma.product.create({
     data: {
       gymId: gym.id,
+      locationId: locations[0],
       name: 'Protein Shake',
       category: 'shake',
       price: '4.50',
@@ -765,6 +773,7 @@ const seedAlpha = async () => {
   await prisma.product.create({
     data: {
       gymId: gym.id,
+      locationId: locations[0],
       name: 'Protein Bar',
       category: 'snack',
       price: '2.50',
@@ -774,6 +783,7 @@ const seedAlpha = async () => {
   await prisma.product.create({
     data: {
       gymId: gym.id,
+      locationId: locations[0],
       name: 'Smoothie',
       category: 'smoothie',
       price: '5.00',
@@ -783,6 +793,7 @@ const seedAlpha = async () => {
   await prisma.product.create({
     data: {
       gymId: gym.id,
+      locationId: locations[0],
       name: 'Old T-shirt',
       category: 'merchandise',
       price: '15.00',
@@ -875,7 +886,6 @@ const seedBeta = async () => {
     gym.id,
     'Gym admin of Beta Fitness'
   );
-  await createDefaultClasses(gym.id);
   await workoutProgramService.createDefaults(prisma, gym.id);
   const locations = await createLocations(gym, [
     {
@@ -886,6 +896,7 @@ const seedBeta = async () => {
       longitude: 19.4414,
     },
   ]);
+  await createDefaultClasses(gym.id, locations[0]);
 
   const plans = await createPlans(gym.id);
 
@@ -908,6 +919,7 @@ const seedBeta = async () => {
   const coffee = await prisma.product.create({
     data: {
       gymId: gym.id,
+      locationId: locations[0],
       name: 'Coffee',
       category: 'drink',
       price: '1.50',
@@ -917,6 +929,7 @@ const seedBeta = async () => {
   await prisma.product.create({
     data: {
       gymId: gym.id,
+      locationId: locations[0],
       name: 'Energy Drink',
       category: 'drink',
       price: '2.50',
@@ -1010,9 +1023,8 @@ const seedGamma = async () => {
     gym.id,
     'Admin of a DEACTIVATED gym: API calls are blocked'
   );
-  await createDefaultClasses(gym.id);
   await workoutProgramService.createDefaults(prisma, gym.id);
-  await createLocations(gym, [
+  const locations = await createLocations(gym, [
     {
       name: 'Gamma Studio',
       address: 'Rruga Kuzum Baba 4, Vlore',
@@ -1021,6 +1033,7 @@ const seedGamma = async () => {
       longitude: 19.4914,
     },
   ]);
+  await createDefaultClasses(gym.id, locations[0]);
 
   const plans = await createPlans(gym.id);
   const client = await createClient(gym, 'gamma', 'Gamma Client', 'client', {

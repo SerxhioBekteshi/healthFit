@@ -53,7 +53,7 @@ export const TodayClasses: React.FC<{ classes: GymClass[] }> = ({
                     {item.name}
                   </p>
                   <p className="truncate text-xs text-bone/50">
-                    {item.staffMemberName ?? t('No instructor yet')}
+                    {item.locationName} · {item.staffMemberName ?? t('No instructor yet')}
                   </p>
                 </div>
                 {running ? <Badge tone="success">{t('Now')}</Badge> : null}

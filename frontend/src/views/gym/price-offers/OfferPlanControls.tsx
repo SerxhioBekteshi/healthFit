@@ -6,6 +6,7 @@ import {
   sortFrequencies,
 } from '@/components/membership-plans/priceTable';
 import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 import { t } from '@/i18n';
 import {
   genderLabels,
@@ -70,60 +71,32 @@ export const OfferPlanControls: React.FC<OfferPlanControlsProps> = ({
     <div className="grid gap-3 rounded-lg border border-white/10 p-3">
       {!sharedPrices && allStandard.length > 0 ? (
         <FormField id="offerGender" label={t('For')}>
-          <select
-            id="offerGender"
-            className={fieldInputClass}
-            value={gender}
-            onChange={(event) => {
-              setGender(event.target.value as Gender);
+          <Select id="offerGender" label={t('For')} hideLabel value={gender}
+            options={genders.map((value) => ({ value, label: genderLabels[value] }))}
+            onChange={(value) => {
+              setGender(value);
               setFrequency('');
               setTerm('');
-            }}
-          >
-            {genders.map((value) => (
-              <option key={value} value={value}>
-                {genderLabels[value]}
-              </option>
-            ))}
-          </select>
+            }} />
         </FormField>
       ) : null}
 
       {standard.length > 0 ? (
         <div className="grid gap-3 sm:grid-cols-2">
           <FormField id="offerFrequency" label={t('Times per week')}>
-            <select
-              id="offerFrequency"
-              className={fieldInputClass}
-              value={frequency}
-              onChange={(event) => {
-                setFrequency(event.target.value);
+            <Select id="offerFrequency" label={t('Times per week')} hideLabel value={frequency}
+              options={[{ value: '', label: t('Choose weekly visits') },
+                ...frequencies.map((visits) => ({ value: String(visits), label: weeklyVisitsLabel(visits) }))]}
+              onChange={(value) => {
+                setFrequency(value);
                 setTerm('');
-              }}
-            >
-              <option value="">{t('Choose weekly visits')}</option>
-              {frequencies.map((visits) => (
-                <option key={visits} value={visits}>
-                  {weeklyVisitsLabel(visits)}
-                </option>
-              ))}
-            </select>
+              }} />
           </FormField>
           <FormField id="offerTerm" label={t('Membership period')}>
-            <select
-              id="offerTerm"
-              className={fieldInputClass}
-              value={term}
-              disabled={frequency === ''}
-              onChange={(event) => setTerm(event.target.value)}
-            >
-              <option value="">{t('Choose a period')}</option>
-              {terms.map((item) => (
-                <option key={item.type} value={item.type}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
+            <Select id="offerTerm" label={t('Membership period')} hideLabel value={term}
+              disabled={frequency === ''} onChange={setTerm}
+              options={[{ value: '', label: t('Choose a period') },
+                ...terms.map((item) => ({ value: item.type, label: item.label }))]} />
           </FormField>
         </div>
       ) : null}
@@ -145,24 +118,18 @@ export const OfferPlanControls: React.FC<OfferPlanControlsProps> = ({
       ) : null}
 
       {extras.length > 0 ? (
-        <select
-          aria-label={t('Add an extra plan')}
-          className={fieldInputClass}
+        <Select
+          label={t('Add an extra plan')}
           value=""
-          onChange={(event) => {
+          onChange={(value) => {
             const group = extras.find(
-              (items) => items[0].id === event.target.value
+              (items) => items[0].id === value
             );
             if (group) onAdd(group);
           }}
-        >
-          <option value="">{t('Add an extra plan')}</option>
-          {extras.map((group) => (
-            <option key={group[0].id} value={group[0].id}>
-              {planLabel(group[0])}
-            </option>
-          ))}
-        </select>
+          options={[{ value: '', label: t('Add an extra plan') },
+            ...extras.map((group) => ({ value: group[0].id, label: planLabel(group[0]) }))]}
+        />
       ) : null}
 
       {chosenCount > 0 ? (

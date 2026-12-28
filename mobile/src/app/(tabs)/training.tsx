@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { LocationFilter } from '@/components/gym-locations/LocationFilter';
 import { ClassSchedule } from '@/components/training/ClassSchedule';
 import { ProgramCard } from '@/components/training/ProgramCard';
 import { ChipRow } from '@/components/ui/ChipRow';
@@ -7,6 +8,7 @@ import { QueryBoundary } from '@/components/ui/QueryBoundary';
 import { Screen } from '@/components/ui/Screen';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { useClasses } from '@/hooks/classes';
+import { useGymLocations } from '@/hooks/gym-locations';
 import { useRefresh } from '@/hooks/refresh';
 import { useWorkoutPrograms } from '@/hooks/workout-programs';
 import { useTranslation } from '@/i18n';
@@ -22,11 +24,14 @@ export default function TrainingScreen(): React.ReactElement {
   const [view, setView] = useState<TrainingView>('programs');
   // No level is selected at first, so every program shows. Tapping a level filters; tapping it again clears it.
   const [level, setLevel] = useState<WorkoutLevel | null>(null);
+  const [locationId, setLocationId] = useState<string | null>(null);
   const programs = useWorkoutPrograms();
   const classes = useClasses();
+  const locations = useGymLocations();
   const { refreshing, onRefresh } = useRefresh(
     programs.refetch,
-    classes.refetch
+    classes.refetch,
+    locations.refetch
   );
 
   // Leaving the programs also goes back to the unfiltered list.
@@ -93,8 +98,35 @@ export default function TrainingScreen(): React.ReactElement {
           }}
         </QueryBoundary>
       ) : (
-        <QueryBoundary query={classes}>
-          {(list) => <ClassSchedule classes={list} />}
+        <QueryBoundary query={locations}>
+          {(activeLocations) => {
+            const selectedLocation = activeLocations.find((item) => item.id === locationId)
+              ?? activeLocations[0];
+            const selectedLocationId = selectedLocation?.id;
+            return activeLocations.length === 0 ? (
+              <EmptyState icon="location-outline" title={t('No locations yet')} />
+            ) : (
+              <>
+                {selectedLocation ? (
+                  <LocationFilter
+                    locations={activeLocations}
+                    selected={selectedLocation}
+                    onChange={setLocationId}
+                  />
+                ) : null}
+                <QueryBoundary query={classes}>
+                  {(list) => {
+                    const shown = list.filter((item) => item.locationId === selectedLocationId);
+                    return shown.length === 0 ? (
+                      <EmptyState icon="calendar-outline" title={t('No classes at this location.')} />
+                    ) : (
+                      <ClassSchedule classes={shown} />
+                    );
+                  }}
+                </QueryBoundary>
+              </>
+            );
+          }}
         </QueryBoundary>
       )}
     </Screen>

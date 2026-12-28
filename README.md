@@ -5,6 +5,8 @@ Multi-tenant gym management platform: a Node.js REST API (`backend/`), a React +
 ## Roles
 
 - **Super Admin**: platform owner; manages gyms and platform subscriptions
+
+Gym subscription renewals use Stripe Checkout once the initial period and setup fee have been paid. Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in `backend/.env`, register the webhook URL `/api/v1/gym-subscriptions/webhook` for `checkout.session.completed` and `checkout.session.async_payment_succeeded`, and configure the **platform's** payout bank account/IBAN in Stripe. The paying gym's IBAN is not the recipient. Without those keys the card-renewal action fails closed; development card summaries elsewhere in the app do not transfer money.
 - **Gym Admin**: manages one gym (clients, memberships, attendance, products, programs)
 - **Client**: gym member (membership, attendance, balance, programs)
 
@@ -71,6 +73,7 @@ Tests use a separate database: create `gym_app_test`, set its URL in `backend/.e
 | `SUBSCRIPTION_GRACE_DAYS` | backend | Days after the due date before an unpaid gym is closed (default 7) |
 | `AUTO_SUSPEND_UNPAID` | backend | Close unpaid gyms automatically every 6 hours (default: on in production) |
 | `MAIL_ENABLED`      | backend  | `true` to really send email (off by default: mail is only logged, sign-up code is `111111`) |
-| `SMTP_HOST`          | backend  | SMTP server for sign-up codes (used only when `MAIL_ENABLED=true`; required in production) |
+| `SMTP_HOST`          | backend  | SMTP server for sign-up codes, client invites and gym approval notices (used only when `MAIL_ENABLED=true`; required in production) |
 | `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | backend | Optional SMTP port (587), login and sender |
+| `WEB_ORIGIN`       | backend  | Base web app URL for emailed sign-in and invite links (defaults to first CORS origin) |
 | `VITE_API_BASE_URL`  | frontend | API origin; empty uses the dev proxy      |

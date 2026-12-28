@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm, type Resolver } from 'react-hook-form';
+import { Controller, useForm, type Resolver } from 'react-hook-form';
 import { Drawer } from '@/components/ui/Drawer';
+import { Select } from '@/components/ui/Select';
 import { FormField, fieldInputClass } from '@/components/common/FormField';
 import { t } from '@/i18n';
 import type {
@@ -61,6 +62,7 @@ export const GymSubscriptionFormDrawer: React.FC<
   const isEditing = subscription !== null;
   const {
     register,
+    control,
     handleSubmit,
     reset,
     watch,
@@ -153,21 +155,15 @@ export const GymSubscriptionFormDrawer: React.FC<
           </p>
         ) : (
           <FormField id="gymId" label={t('Gym')} error={errors.gymId?.message}>
-            <select
-              id="gymId"
-              className={fieldInputClass}
-              {...register('gymId', {
-                // Another gym may bill in another currency, so the tier starts over.
-                onChange: () => setValue('planId', null),
-              })}
-            >
-              <option value="">{t('Select a gym...')}</option>
-              {availableGyms.map((gym) => (
-                <option key={gym.id} value={gym.id}>
-                  {gym.name}
-                </option>
-              ))}
-            </select>
+            <Controller control={control} name="gymId" render={({ field }) => (
+              <Select id="gymId" label={t('Gym')} hideLabel value={field.value}
+                options={[{ value: '', label: t('Select a gym...') },
+                  ...availableGyms.map((gym) => ({ value: gym.id, label: gym.name }))]}
+                onChange={(value) => {
+                  field.onChange(value);
+                  setValue('planId', null);
+                }} />
+            )} />
           </FormField>
         )}
 
@@ -178,27 +174,20 @@ export const GymSubscriptionFormDrawer: React.FC<
             'Pick a plan to fill in its prices and limits, or set a custom deal.'
           )}
         >
-          <select
-            id="planId"
-            className={fieldInputClass}
-            value={planId ?? ''}
-            onChange={(event) => {
-              const plan = plans.find((item) => item.id === event.target.value);
+          <Select id="planId" label={t('Platform plan')} hideLabel value={planId ?? ''}
+            options={[{ value: '', label: t('Custom deal') },
+              ...choosable.map((plan) => ({
+                value: plan.id,
+                label: `${plan.name}${plan.isActive ? '' : ` (${t('Paused')})`}`,
+              }))]}
+            onChange={(value) => {
+              const plan = plans.find((item) => item.id === value);
               if (plan) {
                 applyPlan(plan, cycle, hasAddon);
               } else {
                 setValue('planId', null);
               }
-            }}
-          >
-            <option value="">{t('Custom deal')}</option>
-            {choosable.map((plan) => (
-              <option key={plan.id} value={plan.id}>
-                {plan.name}
-                {plan.isActive ? '' : ` (${t('Paused')})`}
-              </option>
-            ))}
-          </select>
+            }} />
         </FormField>
 
         <FormField
@@ -219,28 +208,15 @@ export const GymSubscriptionFormDrawer: React.FC<
             label={t('Cycle')}
             error={errors.cycle?.message}
           >
-            <select
-              id="cycle"
-              className={fieldInputClass}
-              {...register('cycle', {
-                onChange: (event: React.ChangeEvent<HTMLSelectElement>) => {
-                  if (chosenPlan) {
-                    applyPlan(
-                      chosenPlan,
-                      event.target
-                        .value as CreateGymSubscriptionValues['cycle'],
-                      hasAddon
-                    );
-                  }
-                },
-              })}
-            >
-              {Object.entries(subscriptionCycleLabels).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
+            <Controller control={control} name="cycle" render={({ field }) => (
+              <Select id="cycle" label={t('Cycle')} hideLabel value={field.value}
+                options={(Object.keys(subscriptionCycleLabels) as CreateGymSubscriptionValues['cycle'][])
+                  .map((value) => ({ value, label: subscriptionCycleLabels[value] }))}
+                onChange={(value) => {
+                  field.onChange(value);
+                  if (chosenPlan) applyPlan(chosenPlan, value, hasAddon);
+                }} />
+            )} />
           </FormField>
           <FormField
             id="price"

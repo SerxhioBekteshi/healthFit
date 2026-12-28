@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { FormField, fieldInputClass } from '@/components/common/FormField';
 import { CardFields } from '@/components/payments/CardFields';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 import { getCurrency, t } from '@/i18n';
 import { paymentMethodLabels } from '@/utils/constants/labels';
 import type { CardSummary } from '@gym/shared/types';
@@ -39,6 +40,7 @@ export const DepositForm: React.FC<DepositFormProps> = ({
 }) => {
   const {
     register,
+    control,
     handleSubmit,
     reset,
     watch,
@@ -134,17 +136,11 @@ export const DepositForm: React.FC<DepositFormProps> = ({
               </p>
             </>
           ) : (
-            <select
-              id="deposit-method"
-              className={fieldInputClass}
-              {...register('paymentMethod')}
-            >
-              {methods.map((method) => (
-                <option key={method} value={method}>
-                  {paymentMethodLabels[method]}
-                </option>
-              ))}
-            </select>
+            <Controller control={control} name="paymentMethod" render={({ field }) => (
+              <Select id="deposit-method" label={t('Method')} hideLabel value={field.value}
+                options={methods.map((method) => ({ value: method, label: paymentMethodLabels[method] }))}
+                onChange={field.onChange} />
+            )} />
           )}
         </FormField>
       </div>

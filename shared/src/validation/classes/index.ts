@@ -7,6 +7,7 @@ const timeSchema = z
 export const classFormSchema = z
   .object({
     name: z.string().trim().min(1, 'Class name is required.').max(100),
+    locationId: z.string().min(1, 'Choose a gym location.'),
     description: z.string().trim().max(500),
     weekdays: z
       .array(z.number().int().min(1).max(7))

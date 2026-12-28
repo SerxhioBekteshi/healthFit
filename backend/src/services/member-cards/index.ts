@@ -9,13 +9,20 @@ import {
   isUniqueViolation,
 } from '@/errors';
 import { accessSettingsService } from '@/services/access-settings';
+import { gymLocationService } from '@/services/gym-locations';
 import type { TenantContext } from '@/tenant/context';
 import type { MemberCard } from '@gym/shared/types';
 import type { IssueCardValues } from '@gym/shared/validation/member-cards';
 
-type CardWithClient = CardRow & { client: { fullName: string } };
+type CardWithClient = CardRow & {
+  client: { fullName: string };
+  location: { name: string };
+};
 
-const withClient = { client: { select: { fullName: true } } } as const;
+const withClient = {
+  client: { select: { fullName: true } },
+  location: { select: { name: true } },
+} as const;
 
 // Readers differ in case, so numbers are always stored and matched in upper case.
 export const normalizeCardNumber = (value: string): string =>
@@ -23,6 +30,8 @@ export const normalizeCardNumber = (value: string): string =>
 
 const toDto = (row: CardWithClient): MemberCard => ({
   id: row.id,
+  locationId: row.locationId,
+  locationName: row.location.name,
   clientId: row.clientId,
   clientName: row.client.fullName,
   number: row.number,
@@ -53,6 +62,7 @@ export const memberCardService = {
     if (!client) {
       throw new NotFoundError('Client not found or inactive.');
     }
+    const location = await gymLocationService.resolveActive(ctx, input.locationId);
 
     try {
       const row = await ctx.db.$transaction(async (tx) => {
@@ -63,6 +73,7 @@ export const memberCardService = {
         return tx.memberCard.create({
           data: {
             gymId: ctx.gymId,
+            locationId: location.id,
             clientId: client.id,
             number: normalizeCardNumber(input.number),
           },

@@ -66,7 +66,8 @@ export const gymLocaleOf = async (
 
 export const requireTenant = async (
   req: Request,
-  allowedRoles: readonly TenantRole[]
+  allowedRoles: readonly TenantRole[],
+  allowSuspendedBilling = false
 ): Promise<TenantContext> => {
   const user = await requireUser(req);
 
@@ -79,9 +80,9 @@ export const requireTenant = async (
 
   const gym = await prisma.gym.findUnique({
     where: { id: user.gymId },
-    select: { isActive: true },
+    select: { isActive: true, suspendedAt: true },
   });
-  if (!gym?.isActive) {
+  if (!gym || (!gym.isActive && !(allowSuspendedBilling && user.role === 'gym_admin' && gym.suspendedAt))) {
     throw new ForbiddenError('This gym is not active.');
   }
 

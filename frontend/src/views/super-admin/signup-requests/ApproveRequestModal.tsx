@@ -3,6 +3,7 @@ import { FormField, fieldInputClass } from '@/components/common/FormField';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { Select } from '@/components/ui/Select';
 import { t } from '@/i18n';
 import { subscriptionCycleLabels } from '@/utils/constants/labels';
 import { formatMoney } from '@/utils/format';
@@ -159,41 +160,20 @@ export const ApproveRequestModal: React.FC<ApproveRequestModalProps> = ({
             'Pick a plan to start the subscription now, with its setup fee and limits. Or leave it and subscribe the gym later.'
           )}
         >
-          <select
-            id="approve-plan"
-            className={fieldInputClass}
-            value={planId}
-            onChange={(event) => setPlanId(event.target.value)}
-          >
-            <option value="">{t('No plan yet')}</option>
-            {choosable.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name} ({item.currency})
-              </option>
-            ))}
-          </select>
+          <Select id="approve-plan" label={t('Platform plan')} hideLabel value={planId}
+            options={[{ value: '', label: t('No plan yet') },
+              ...choosable.map((item) => ({ value: item.id, label: `${item.name} (${item.currency})` }))]}
+            onChange={setPlanId} />
         </FormField>
 
         {plan && terms && currency ? (
           <>
             <div className="grid grid-cols-2 gap-3">
               <FormField id="approve-cycle" label={t('Cycle')}>
-                <select
-                  id="approve-cycle"
-                  className={fieldInputClass}
-                  value={cycle}
-                  onChange={(event) =>
-                    setCycle(event.target.value as GymSubscriptionCycle)
-                  }
-                >
-                  {Object.entries(subscriptionCycleLabels).map(
-                    ([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    )
-                  )}
-                </select>
+                <Select id="approve-cycle" label={t('Cycle')} hideLabel value={cycle}
+                  options={(Object.keys(subscriptionCycleLabels) as GymSubscriptionCycle[])
+                    .map((value) => ({ value, label: subscriptionCycleLabels[value] }))}
+                  onChange={setCycle} />
               </FormField>
               <FormField
                 id="approve-start"

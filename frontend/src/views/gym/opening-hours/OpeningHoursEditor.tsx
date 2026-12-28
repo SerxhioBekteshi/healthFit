@@ -7,23 +7,24 @@ import { Switch } from '@/components/ui/Switch';
 import { useOpeningHours } from '@/hooks/opening-hours';
 import { t } from '@/i18n';
 import { weekdayLabels } from '@/utils/constants/weekdays';
-import type { OpeningDay } from '@gym/shared/types';
+import type { GymLocation, OpeningDay } from '@gym/shared/types';
 
 interface OpeningHoursEditorProps {
-  isOpen: boolean;
+  location: GymLocation | null;
   onClose: () => void;
 }
 
 export const OpeningHoursEditor: React.FC<OpeningHoursEditorProps> = ({
-  isOpen,
+  location,
   onClose,
 }) => {
   const { data, isLoading, error, update } = useOpeningHours();
   const [days, setDays] = useState<OpeningDay[]>([]);
+  const schedule = data?.locations.find((item) => item.locationId === location?.id);
 
   useEffect(() => {
-    if (isOpen && data) setDays(data.days);
-  }, [isOpen, data]);
+    setDays(schedule?.days ?? []);
+  }, [schedule]);
 
   const changeDay = (weekday: number, next: Partial<OpeningDay>): void => {
     setDays((current) =>
@@ -48,12 +49,12 @@ export const OpeningHoursEditor: React.FC<OpeningHoursEditorProps> = ({
 
   return (
     <Modal
-      isOpen={isOpen}
+      isOpen={location !== null}
       onClose={onClose}
       size="xl"
-      title={t('Opening hours')}
+      title={t('Opening hours for {{name}}', { name: location?.name ?? '' })}
       description={t(
-        'Set the days and hours your gym is open. Classes must fit inside this schedule.'
+        'Set the days and hours for this location. Classes must fit within an open location.'
       )}
       footer={
         <>
@@ -62,10 +63,15 @@ export const OpeningHoursEditor: React.FC<OpeningHoursEditorProps> = ({
           </Button>
           <Button
             loading={update.isPending}
-            disabled={days.length !== 7 || isLoading || Boolean(error)}
-            onClick={() =>
-              update.mutate({ days }, { onSuccess: onClose })
-            }
+            disabled={days.length !== 7 || isLoading || Boolean(error) || !location}
+            onClick={() => {
+              if (location) {
+                update.mutate(
+                  { locationId: location.id, input: { days } },
+                  { onSuccess: onClose }
+                );
+              }
+            }}
           >
             {t('Save opening hours')}
           </Button>
@@ -80,11 +86,16 @@ export const OpeningHoursEditor: React.FC<OpeningHoursEditorProps> = ({
         </p>
       ) : null}
       {error ? <Alert className="mb-4">{error.message}</Alert> : null}
+      {data && location && !schedule ? (
+        <Alert className="mb-4">
+          {t('Opening hours unavailable for this location.')}
+        </Alert>
+      ) : null}
       {update.error ? (
         <Alert className="mb-4">{update.error.message}</Alert>
       ) : null}
       {isLoading ? <Skeleton className="h-72" /> : null}
-      {data && !isLoading ? (
+      {schedule && !isLoading ? (
         <div className="grid gap-3 sm:grid-cols-2">
           {days.map((day) => (
             <div

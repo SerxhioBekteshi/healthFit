@@ -3,6 +3,7 @@ import { ok, parseBody, parseQuery, withTenant } from '@/http/withTenant';
 import { attendanceService } from '@/services/attendance';
 import {
   attendanceDaysQuerySchema,
+  attendanceHistoryQuerySchema,
   checkInSchema,
   checkOutSchema,
   scanSchema,
@@ -36,18 +37,15 @@ attendanceRouter.get(
 attendanceRouter.get(
   '/history',
   withTenant(['gym_admin', 'client'], async (ctx, req) => {
-    const cursor =
-      typeof req.query.cursor === 'string' && req.query.cursor
-        ? req.query.cursor
-        : undefined;
-    const limit = Number(req.query.limit);
-    return ok(
-      await attendanceService.history(ctx, {
-        cursor,
-        limit: Number.isInteger(limit) && limit > 0 ? limit : undefined,
-      })
-    );
+    return ok(await attendanceService.history(ctx, parseQuery(req, attendanceHistoryQuerySchema)));
   })
+);
+
+attendanceRouter.get(
+  '/history/locations',
+  withTenant(['gym_admin', 'client'], async (ctx) =>
+    ok(await attendanceService.historyLocations(ctx))
+  )
 );
 
 attendanceRouter.post(

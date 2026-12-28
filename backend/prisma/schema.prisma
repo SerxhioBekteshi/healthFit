@@ -148,8 +148,6 @@ model Gym {
   // Local opening window (HH:MM) in `timezone`; used for check-in validation.
   opensAt                String             @default("06:00")
   closesAt               String             @default("23:00")
-  // Null uses the legacy daily opensAt/closesAt window until the owner sets a weekly schedule.
-  openingHours           Json?
   timezone               String             @default("Europe/Tirane")
   // How members may pay; the owner turns each off in the payment settings (at least one stays on).
   acceptCard             Boolean            @default(true)
@@ -180,6 +178,7 @@ model Gym {
   workoutPrograms      WorkoutProgram[]
   subscriptions        GymSubscription[]
   subscriptionPayments GymSubscriptionPayment[]
+  subscriptionCheckouts GymSubscriptionCheckout[]
   photos               GymPhoto[]
   priceListNotes       PriceListNote[]
   priceOffers          PriceOffer[]
@@ -191,6 +190,131 @@ model Gym {
   clientInvites        ClientInvite[]
   memberCards          MemberCard[]
   lockers              Locker[]
+  financeSettings      FinanceSettings?
+  financeInvoices      FinanceInvoice[]
+  financeLines         FinanceInvoiceLine[]
+  financePayments      FinancePayment[]
+  financeEntries       FinanceEntry[]
+  financeAudits        FinanceAudit[]
+}
+
+model FinanceSettings {
+  id                     String  @id @default(cuid())
+  gymId                  String  @unique
+  businessName           String  @default("")
+  businessAddress        String  @default("")
+  registrationNumber     String  @default("")
+  taxId                  String  @default("")
+  vatRegistered          Boolean @default(false)
+  vatRate                Decimal @default(0) @db.Decimal(5, 2)
+  invoicePrefix          String  @default("INT")
+  nextInvoiceNumber      Int     @default(1)
+
+  gym Gym @relation(fields: [gymId], references: [id], onDelete: Cascade)
+}
+
+model FinanceInvoice {
+  id                         String   @id @default(cuid())
+  gymId                      String
+  number                     String
+  source                     String
+  sourceId                   String?
+  clientId                   String?
+  buyerName                  String
+  buyerAddress               String   @default("")
+  buyerTaxId                 String   @default("")
+  businessName               String
+  businessAddress            String
+  businessTaxId              String
+  businessRegistrationNumber String
+  issueDate                  DateTime @default(now())
+  dueDate                    DateTime
+  currency                   Currency
+  subtotal                   Decimal  @db.Decimal(12, 2)
+  discount                   Decimal  @db.Decimal(12, 2)
+  tax                        Decimal  @db.Decimal(12, 2)
+  total                      Decimal  @db.Decimal(12, 2)
+  paidAmount                 Decimal  @default(0) @db.Decimal(12, 2)
+  cancelledAt                DateTime?
+  createdAt                  DateTime @default(now())
+
+  gym      Gym                  @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  lines    FinanceInvoiceLine[]
+  payments FinancePayment[]
+
+  @@unique([gymId, number])
+  @@unique([gymId, source, sourceId])
+  @@index([gymId, issueDate, id])
+  @@index([gymId, dueDate])
+}
+
+model FinanceInvoiceLine {
+  id          String  @id @default(cuid())
+  gymId       String
+  invoiceId   String
+  description String
+  quantity    Int
+  unitPrice   Decimal @db.Decimal(12, 2)
+  discount    Decimal @db.Decimal(12, 2)
+  netAmount   Decimal @db.Decimal(12, 2)
+  taxRate     Decimal @db.Decimal(5, 2)
+  taxAmount   Decimal @db.Decimal(12, 2)
+  total       Decimal @db.Decimal(12, 2)
+
+  gym     Gym            @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  invoice FinanceInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([gymId, invoiceId])
+}
+
+model FinancePayment {
+  id        String        @id @default(cuid())
+  gymId     String
+  invoiceId String
+  amount    Decimal       @db.Decimal(12, 2)
+  method    PaymentMethod
+  reference String        @default("")
+  paidAt    DateTime      @default(now())
+
+  gym     Gym            @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  invoice FinanceInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([gymId, paidAt, id])
+  @@index([gymId, invoiceId])
+}
+
+model FinanceEntry {
+  id          String   @id @default(cuid())
+  gymId       String
+  source      String
+  sourceId    String?
+  kind        String
+  category    String
+  description String
+  amount      Decimal  @db.Decimal(12, 2)
+  occurredAt  DateTime
+  reference   String   @default("")
+  createdAt   DateTime @default(now())
+
+  gym Gym @relation(fields: [gymId], references: [id], onDelete: Cascade)
+
+  @@unique([gymId, source, sourceId])
+  @@index([gymId, occurredAt, id])
+}
+
+model FinanceAudit {
+  id        String   @id @default(cuid())
+  gymId     String
+  action    String
+  entity    String
+  entityId  String
+  actorId   String
+  detail    String
+  createdAt DateTime @default(now())
+
+  gym Gym @relation(fields: [gymId], references: [id], onDelete: Cascade)
+
+  @@index([gymId, createdAt, id])
 }
 
 // A gym owner's application to join the platform. The super admin approves it (which creates the
@@ -275,6 +399,7 @@ model GymSubscription {
   gym      Gym                      @relation(fields: [gymId], references: [id], onDelete: Cascade)
   plan     PlatformPlan?            @relation(fields: [planId], references: [id], onDelete: SetNull)
   payments GymSubscriptionPayment[]
+  checkouts GymSubscriptionCheckout[]
 
   @@index([gymId])
   @@index([planId])
@@ -296,6 +421,25 @@ model GymSubscriptionPayment {
 
   @@index([gymId])
   @@index([subscriptionId])
+}
+
+// A hosted checkout is bound to exactly one due period and its quoted price.
+model GymSubscriptionCheckout {
+  id             String   @id @default(cuid())
+  gymId          String
+  subscriptionId String
+  periodEnd      DateTime
+  amount         Decimal  @db.Decimal(10, 2)
+  currency       Currency
+  sessionId      String?  @unique
+  attempt        Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  gym          Gym             @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  subscription GymSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@unique([subscriptionId, periodEnd])
+  @@index([gymId])
 }
 
 // ---------------------------------------------------------------------------
@@ -438,6 +582,8 @@ model GymLocation {
   longitude Float?
   // Google Maps link the owner pasted; empty means members get a link built from the coordinates.
   mapUrl    String   @default("")
+  // Null uses the gym's legacy daily opensAt/closesAt window.
+  openingHours Json?
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -445,6 +591,10 @@ model GymLocation {
   gym         Gym          @relation(fields: [gymId], references: [id], onDelete: Cascade)
   attendances Attendance[]
   lockers     Locker[]
+  gymClasses GymClass[]
+  staffMembers StaffMember[]
+  products    Product[]
+  memberCards MemberCard[]
 
   @@index([gymId])
 }
@@ -454,6 +604,7 @@ model GymLocation {
 model MemberCard {
   id            String    @id @default(cuid())
   gymId         String
+  locationId    String
   clientId      String
   number        String
   isActive      Boolean   @default(true)
@@ -461,10 +612,12 @@ model MemberCard {
   deactivatedAt DateTime?
 
   gym    Gym    @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  location GymLocation @relation(fields: [locationId], references: [id])
   client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
 
   @@unique([gymId, number])
   @@index([gymId, clientId])
+  @@index([gymId, locationId])
 }
 
 // A locker in one location's changing room. It is taken while a visit that holds it is open.
@@ -505,6 +658,7 @@ model GymClosure {
 model StaffMember {
   id        String   @id @default(cuid())
   gymId     String
+  locationId String
   fullName  String
   specialty String   @default("")
   isActive  Boolean  @default(true)
@@ -512,15 +666,18 @@ model StaffMember {
   updatedAt DateTime @updatedAt
 
   gym     Gym        @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  location GymLocation @relation(fields: [locationId], references: [id])
   classes GymClass[]
 
   @@index([gymId])
+  @@index([gymId, locationId])
 }
 
 // A recurring weekly class: weekdays are 1 (Monday) to 7 (Sunday), times are local HH:MM.
 model GymClass {
   id            String   @id @default(cuid())
   gymId         String
+  locationId    String
   name          String
   description   String   @default("")
   weekdays      Int[]
@@ -532,9 +689,11 @@ model GymClass {
   updatedAt     DateTime @updatedAt
 
   gym         Gym          @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  location    GymLocation  @relation(fields: [locationId], references: [id])
   staffMember StaffMember? @relation(fields: [staffMemberId], references: [id], onDelete: SetNull)
 
   @@index([gymId])
+  @@index([gymId, locationId])
   @@index([staffMemberId])
 }
 
@@ -656,6 +815,7 @@ model Membership {
   price            Decimal            @db.Decimal(10, 2)
   paymentMethod    PaymentMethod
   paymentStatus    PaymentStatus      @default(pending)
+  paidAt           DateTime?
   paymentReference String             @default("")
   status           MembershipStatus   @default(pending)
   visitsRemaining  Int                @default(0)
@@ -669,6 +829,7 @@ model Membership {
 
   @@index([gymId, clientId])
   @@index([gymId, status])
+  @@index([gymId, paidAt])
 }
 
 model Attendance {
@@ -696,6 +857,7 @@ model Attendance {
 model Product {
   id        String          @id @default(cuid())
   gymId     String
+  locationId String
   name      String
   category  ProductCategory @default(supplement)
   // Uploaded photo path; empty means the default icon of the category.
@@ -707,9 +869,11 @@ model Product {
   updatedAt DateTime        @updatedAt
 
   gym   Gym           @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  location GymLocation @relation(fields: [locationId], references: [id])
   sales ProductSale[]
 
   @@index([gymId])
+  @@index([gymId, locationId])
 }
 
 model ProductSale {

@@ -4,7 +4,12 @@ export interface OpeningDay {
   closesAt: string | null;
 }
 
+export interface LocationOpeningHours {
+  locationId: string;
+  days: OpeningDay[];
+}
+
 export interface OpeningHours {
   timezone: string;
-  days: OpeningDay[];
+  locations: LocationOpeningHours[];
 }

@@ -6,6 +6,7 @@ import { attendanceService } from '@/services/attendance';
 import { gymClosureService } from '@/services/gym-closures';
 import { gymLocationService } from '@/services/gym-locations';
 import { NotFoundError } from '@/errors';
+import { attendanceHistoryQuerySchema } from '@gym/shared/validation/attendance';
 
 const prisma = new PrismaClient();
 
@@ -126,6 +127,10 @@ afterAll(async () => {
 });
 
 describe('attendanceService.checkIn', () => {
+  beforeEach(async () => {
+    await prisma.gymLocation.create({ data: { gymId: gymAId, name: 'Main' } });
+  });
+
   it('allows several check-ins on one local day but ignores a repeated scan', async () => {
     const ctx = adminContext(gymAId);
     const record = await attendanceService.checkIn(ctx, clientAId, NOW);
@@ -373,6 +378,50 @@ describe('attendanceService.checkIn', () => {
     });
     expect(last.records.map(hoursAgo)).toEqual([4]);
     expect(last.nextCursor).toBeNull();
+  });
+
+  it('filters local visit dates and location before paging without exposing other clients', async () => {
+    const ctx = clientContext(gymAId, clientAId);
+    const center = await prisma.gymLocation.create({
+      data: { gymId: gymAId, name: 'Center' },
+    });
+    const north = await prisma.gymLocation.create({
+      data: { gymId: gymAId, name: 'North' },
+    });
+    const closedOther = await prisma.gymLocation.create({
+      data: { gymId: gymAId, name: 'Other', isActive: false },
+    });
+    const other = await makeClient(gymAId, 'someone@test.dev');
+    const visits = [
+      { clientId: clientAId, locationId: center.id, checkedInAt: '2026-11-02T22:30:00Z' },
+      { clientId: clientAId, locationId: center.id, checkedInAt: '2026-11-02T23:30:00Z' },
+      { clientId: clientAId, locationId: center.id, checkedInAt: '2026-11-02T23:45:00Z' },
+      { clientId: clientAId, locationId: north.id, checkedInAt: '2026-11-02T23:50:00Z' },
+      { clientId: other.id, locationId: center.id, checkedInAt: '2026-11-02T23:55:00Z' },
+      { clientId: other.id, locationId: closedOther.id, checkedInAt: '2026-11-02T23:56:00Z' },
+    ];
+    await prisma.attendance.createMany({
+      data: visits.map((visit) => ({
+        ...visit,
+        checkedInAt: new Date(visit.checkedInAt),
+        gymId: gymAId,
+        membershipId: membershipAId,
+      })),
+    });
+    const filters = { from: '2026-11-03', to: '2026-11-03', locationId: center.id, limit: 1 };
+    const first = await attendanceService.history(ctx, filters);
+    expect(first.records.map((item) => item.checkedInAt)).toEqual(['2026-11-02T23:45:00.000Z']);
+    expect(first.nextCursor).not.toBeNull();
+    const second = await attendanceService.history(ctx, { ...filters, cursor: first.nextCursor ?? undefined });
+    expect(second.records.map((item) => item.checkedInAt)).toEqual(['2026-11-02T23:30:00.000Z']);
+    expect(second.nextCursor).toBeNull();
+    expect(attendanceHistoryQuerySchema.safeParse({ from: '2026-11-04', to: '2026-11-03' }).success).toBe(false);
+    await prisma.gymLocation.update({
+      where: { id: center.id },
+      data: { isActive: false },
+    });
+    const options = await attendanceService.historyLocations(ctx);
+    expect(options.map((item) => item.name)).toEqual(['Main', 'Center', 'North']);
   });
 });
 

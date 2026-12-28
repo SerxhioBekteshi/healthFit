@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { Drawer } from '@/components/ui/Drawer';
+import { Select } from '@/components/ui/Select';
 import { FormField, fieldInputClass } from '@/components/common/FormField';
 import { getCurrency, t } from '@/i18n';
 import type { Gender, MembershipPlan } from '@gym/shared/types';
@@ -51,6 +52,7 @@ export const ExtraPlanFormDrawer: React.FC<ExtraPlanFormDrawerProps> = ({
 }) => {
   const {
     register,
+    control,
     handleSubmit,
     reset,
     watch,
@@ -94,27 +96,19 @@ export const ExtraPlanFormDrawer: React.FC<ExtraPlanFormDrawerProps> = ({
     >
       <form className="grid gap-4" onSubmit={handleSubmit(onSubmit)}>
         <FormField id="gender" label={t('For')} error={errors.gender?.message}>
-          <select
-            id="gender"
-            className={fieldInputClass}
-            {...register('gender')}
-          >
-            {genders.map((value) => (
-              <option key={value} value={value}>
-                {genderLabels[value]}
-              </option>
-            ))}
-          </select>
+          <Controller control={control} name="gender" render={({ field }) => (
+            <Select id="gender" label={t('For')} hideLabel value={field.value}
+              options={genders.map((value) => ({ value, label: genderLabels[value] }))}
+              onChange={field.onChange} />
+          )} />
         </FormField>
 
         <FormField id="type" label={t('Type')} error={errors.type?.message}>
-          <select id="type" className={fieldInputClass} {...register('type')}>
-            {extraTypes.map((value) => (
-              <option key={value} value={value}>
-                {planTypeLabels[value]}
-              </option>
-            ))}
-          </select>
+          <Controller control={control} name="type" render={({ field }) => (
+            <Select id="type" label={t('Type')} hideLabel value={field.value}
+              options={extraTypes.map((value) => ({ value, label: planTypeLabels[value] }))}
+              onChange={field.onChange} />
+          )} />
         </FormField>
 
         <FormField id="name" label={t('Name')} error={errors.name?.message}>

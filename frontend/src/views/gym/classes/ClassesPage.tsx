@@ -1,12 +1,15 @@
 import React, { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Modal } from '@/components/ui/Modal';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { FilterSelect } from '@/components/ui/FilterSelect';
 import { Table, type Column } from '@/components/ui/Table';
 import { useClasses } from '@/hooks/classes';
+import { useGymLocations } from '@/hooks/gym-locations';
 import { useStaffMembers } from '@/hooks/staff-members';
 import { useTableController } from '@/hooks/table';
 import { t } from '@/i18n';
@@ -26,6 +29,13 @@ export const ClassesPage: React.FC = () => {
     deleteClass,
   } = useClasses();
   const { staffMembers } = useStaffMembers();
+  const { locations, error: locationsError } = useGymLocations();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const locationId = searchParams.get('locationId');
+  const selectedLocationId = locations.find((location) => location.id === locationId)?.id
+    ?? locations.find((location) => location.isActive)?.id
+    ?? locations[0]?.id
+    ?? '';
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<GymClass | null>(null);
   const [deleting, setDeleting] = useState<GymClass | null>(null);
@@ -84,6 +94,13 @@ export const ClassesPage: React.FC = () => {
           ) : null}
         </div>
       ),
+    },
+    {
+      key: 'location',
+      header: t('Gym location'),
+      sortValue: (item) => item.locationName,
+      searchValue: (item) => item.locationName,
+      cell: (item) => item.locationName,
     },
     {
       key: 'days',
@@ -162,7 +179,10 @@ export const ClassesPage: React.FC = () => {
     },
   ];
 
-  const table = useTableController({ rows: classes, columns });
+  const table = useTableController({
+    rows: classes.filter((item) => item.locationId === selectedLocationId),
+    columns,
+  });
 
   const actionError = setClassActive.error ?? deleteClass.error;
 
@@ -171,23 +191,35 @@ export const ClassesPage: React.FC = () => {
       <PageHeader
         title={t('Class')}
         accent={t('timetable')}
-        actions={
-          <Button icon="plus" onClick={() => openDrawer(null)}>
-            {t('Add class')}
-          </Button>
-        }
       />
 
       {actionError ? (
         <Alert className="mb-4">{actionError.message}</Alert>
       ) : null}
+      {locationsError ? <Alert className="mb-4">{locationsError.message}</Alert> : null}
 
       <Table
         controller={table}
         rowKey={(item) => item.id}
         isLoading={isLoading}
-        error={error?.message ?? null}
+        error={error?.message ?? locationsError?.message ?? null}
         searchPlaceholder={t('Search classes')}
+        toolbar={
+          <FilterSelect
+            label={t('Gym location')}
+            value={selectedLocationId}
+            options={locations.map((location) => ({ value: location.id, label: location.name }))}
+            onChange={(value) => {
+              setSearchParams({ locationId: value });
+              table.setPage(0);
+            }}
+          />
+        }
+        action={
+          <Button icon="plus" onClick={() => openDrawer(null)}>
+            {t('Add class')}
+          </Button>
+        }
         emptyTitle={t('No classes yet')}
         emptyHint={t(
           'Add abs, aerobics or any class and choose the days and time.'
@@ -198,6 +230,8 @@ export const ClassesPage: React.FC = () => {
         isOpen={isDrawerOpen}
         gymClass={editing}
         staffMembers={assignable}
+        locations={locations}
+        defaultLocationId={selectedLocationId}
         isPending={saveMutation.isPending}
         serverError={serverError}
         onSubmit={onSubmit}

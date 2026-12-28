@@ -60,6 +60,26 @@ export const GymDashboardPage: React.FC = () => {
         title={data ? greeting() : t('Welcome,')}
         accent={data ? data.gymName : t('your gym')}
         description={t('How your gym is doing today.')}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to="/finances/overview"
+              className="group inline-flex items-center gap-3 rounded-xl border border-signal/30 bg-signal/10 px-4 py-2.5 text-sm font-semibold text-signal transition hover:border-signal/60 hover:bg-signal/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+            >
+              <Icon name="trend" className="h-4 w-4" />
+              {t('My finances')}
+              <Icon name="arrow-right" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </Link>
+            <Link
+              to="/plan-billing"
+              className="group inline-flex items-center gap-3 rounded-xl border border-white/15 bg-panel px-4 py-2.5 text-sm font-semibold text-bone transition hover:border-signal/40 hover:text-signal focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+            >
+              <Icon name="receipt" className="h-4 w-4" />
+              {t('Plan and billing')}
+              <Icon name="arrow-right" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </Link>
+          </div>
+        }
       />
 
       {isLoading ? (

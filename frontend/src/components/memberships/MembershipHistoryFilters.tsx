@@ -1,5 +1,6 @@
 import React from 'react';
 import { FormField, fieldInputClass } from '@/components/common/FormField';
+import { Select } from '@/components/ui/Select';
 import { t } from '@/i18n';
 import { membershipStatusLabels } from '@/utils/constants/labels';
 import { membershipFilterProblem } from '@/utils/filters';
@@ -28,27 +29,16 @@ export const MembershipHistoryFiltersForm: React.FC<
 
   return (
     <>
-      <FormField id="membership-filter-status" label={t('Status')}>
-        <select
-          id="membership-filter-status"
-          className={fieldInputClass}
-          value={value.status ?? ''}
-          onChange={(event) =>
-            onChange({
-              ...value,
-              status: (event.target.value || undefined) as
-                MembershipStatus | undefined,
-            })
-          }
-        >
-          <option value="">{t('All statuses')}</option>
-          {statuses.map((status) => (
-            <option key={status} value={status}>
-              {membershipStatusLabels[status]}
-            </option>
-          ))}
-        </select>
-      </FormField>
+      <Select
+        id="membership-filter-status"
+        label={t('Status')}
+        value={value.status ?? ''}
+        options={[
+          { value: '', label: t('All statuses') },
+          ...statuses.map((status) => ({ value: status, label: membershipStatusLabels[status] })),
+        ]}
+        onChange={(status) => onChange({ ...value, status: status || undefined })}
+      />
       <div className="grid grid-cols-2 gap-3">
         <FormField id="membership-filter-from" label={t('Running from')}>
           <input

@@ -82,6 +82,25 @@ export const apiClient = {
   patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body),
   delete: <T>(path: string) => request<T>('DELETE', path),
   upload: <T>(path: string, file: File) => request<T>('POST', path, file),
+  download: async (path: string): Promise<Blob> => {
+    const response = await fetch(`${API_BASE_URL}/api/v1${path}`, {
+      credentials: 'include',
+    });
+    if (!response.ok) {
+      if (response.status === 401) window.location.assign('/login');
+      const payload: ErrorPayload = response.headers
+        .get('content-type')
+        ?.includes('application/json')
+        ? await response.json()
+        : {};
+      throw new ApiClientError(
+        t(payload.message ?? fallbackMessage(response.status)),
+        response.status,
+        payload.code
+      );
+    }
+    return response.blob();
+  },
 };
 
 // Uploaded files are served by the API origin, not by the SPA.

@@ -1,9 +1,10 @@
 import React from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm, type DefaultValues } from 'react-hook-form';
+import { Controller, useForm, type DefaultValues } from 'react-hook-form';
 import { FormField, fieldInputClass } from '@/components/common/FormField';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 import { t } from '@/i18n';
 import { countryNames } from '@/utils/constants/countries';
 import { genderLabels, genders } from '@/utils/constants/labels';
@@ -46,6 +47,7 @@ export const NewMemberForm: React.FC<NewMemberFormProps> = ({
   };
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
   } = useForm<ClientSignupFormValues>({
@@ -104,43 +106,22 @@ export const NewMemberForm: React.FC<NewMemberFormProps> = ({
       </FormField>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField
-          id="gender"
-          label={t('Gender')}
-          error={errors.gender?.message}
-        >
-          <select
-            id="gender"
-            className={fieldInputClass}
-            {...register('gender')}
-          >
-            <option value="">{t('Select...')}</option>
-            {genders.map((value) => (
-              <option key={value} value={value}>
-                {genderLabels[value]}
-              </option>
-            ))}
-          </select>
-        </FormField>
-        <FormField
-          id="country"
-          label={t('Country')}
-          error={errors.country?.message}
-        >
-          <select
-            id="country"
-            autoComplete="country"
-            className={fieldInputClass}
-            {...register('country')}
-          >
-            <option value="">{t('Select...')}</option>
-            {COUNTRY_CODES.map((code) => (
-              <option key={code} value={code}>
-                {countryNames[code]}
-              </option>
-            ))}
-          </select>
-        </FormField>
+        <Controller control={control} name="gender" render={({ field }) => (
+          <FormField id="gender" label={t('Gender')} error={errors.gender?.message}>
+            <Select id="gender" label={t('Gender')} hideLabel value={field.value ?? ''}
+              options={[{ value: '', label: t('Select...') },
+                ...genders.map((value) => ({ value, label: genderLabels[value] }))]}
+              onChange={(value) => field.onChange(value || undefined)} />
+          </FormField>
+        )} />
+        <Controller control={control} name="country" render={({ field }) => (
+          <FormField id="country" label={t('Country')} error={errors.country?.message}>
+            <Select id="country" label={t('Country')} hideLabel value={field.value ?? ''}
+              options={[{ value: '', label: t('Select...') },
+                ...COUNTRY_CODES.map((value) => ({ value, label: countryNames[value] }))]}
+              onChange={(value) => field.onChange(value || undefined)} />
+          </FormField>
+        )} />
       </div>
 
       <FormField

@@ -1,10 +1,11 @@
 import React, { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { Drawer } from '@/components/ui/Drawer';
+import { Select } from '@/components/ui/Select';
 import { FormField, fieldInputClass } from '@/components/common/FormField';
 import { t } from '@/i18n';
-import type { StaffMember } from '@gym/shared/types';
+import type { GymLocation, StaffMember } from '@gym/shared/types';
 import {
   staffMemberFormSchema,
   type StaffMemberFormValues,
@@ -13,17 +14,21 @@ import {
 interface StaffMemberFormDrawerProps {
   isOpen: boolean;
   staffMember: StaffMember | null;
+  locations: GymLocation[];
+  defaultLocationId: string;
   isPending: boolean;
   serverError: string | null;
   onSubmit: (values: StaffMemberFormValues) => Promise<void>;
   onClose: () => void;
 }
 
-const emptyValues: StaffMemberFormValues = { fullName: '', specialty: '' };
+const emptyValues: StaffMemberFormValues = { locationId: '', fullName: '', specialty: '' };
 
 export const StaffMemberFormDrawer: React.FC<StaffMemberFormDrawerProps> = ({
   isOpen,
   staffMember,
+  locations,
+  defaultLocationId,
   isPending,
   serverError,
   onSubmit,
@@ -33,6 +38,7 @@ export const StaffMemberFormDrawer: React.FC<StaffMemberFormDrawerProps> = ({
     register,
     handleSubmit,
     reset,
+    control,
     formState: { errors },
   } = useForm<StaffMemberFormValues>({
     resolver: zodResolver(staffMemberFormSchema),
@@ -45,12 +51,13 @@ export const StaffMemberFormDrawer: React.FC<StaffMemberFormDrawerProps> = ({
         staffMember
           ? {
               fullName: staffMember.fullName,
+              locationId: staffMember.locationId,
               specialty: staffMember.specialty,
             }
-          : emptyValues
+          : { ...emptyValues, locationId: defaultLocationId }
       );
     }
-  }, [staffMember, isOpen, reset]);
+  }, [staffMember, defaultLocationId, isOpen, reset]);
 
   return (
     <Drawer
@@ -66,6 +73,26 @@ export const StaffMemberFormDrawer: React.FC<StaffMemberFormDrawerProps> = ({
       serverError={serverError}
     >
       <form className="grid gap-4" onSubmit={handleSubmit(onSubmit)}>
+        <Controller
+          control={control}
+          name="locationId"
+          render={({ field }) => (
+            <FormField id="locationId" label={t('Gym location')} error={errors.locationId?.message}>
+              <Select
+                id="locationId"
+                label={t('Gym location')}
+                hideLabel
+                value={field.value}
+                options={[
+                  { value: '', label: t('Choose a gym location') },
+                  ...locations.filter((location) => location.isActive || location.id === staffMember?.locationId)
+                    .map((location) => ({ value: location.id, label: location.name })),
+                ]}
+                onChange={field.onChange}
+              />
+            </FormField>
+          )}
+        />
         <FormField
           id="fullName"
           label={t('Name')}

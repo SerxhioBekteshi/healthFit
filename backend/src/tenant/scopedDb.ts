@@ -26,6 +26,13 @@ const TENANT_MODELS = new Set([
   'Exercise',
   'GymSubscription',
   'GymSubscriptionPayment',
+  'GymSubscriptionCheckout',
+  'FinanceSettings',
+  'FinanceInvoice',
+  'FinanceInvoiceLine',
+  'FinancePayment',
+  'FinanceEntry',
+  'FinanceAudit',
 ]);
 
 const READ_OPERATIONS = new Set([

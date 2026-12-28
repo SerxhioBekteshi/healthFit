@@ -55,6 +55,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         />
         <View style={styles.titles}>
           <Text variant="heading">{product.name}</Text>
+          <Text variant="caption" tone="muted">{product.locationName}</Text>
           <Text variant="caption" tone="muted">
             {prepared
               ? productCategoryLabels[product.category]

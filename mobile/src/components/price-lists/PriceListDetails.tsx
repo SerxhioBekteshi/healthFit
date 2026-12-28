@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { assetUrl } from '@/api/client';
-import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Text } from '@/components/ui/Text';
 import { useTranslation } from '@/i18n';
 import { useThemedStyles, type Theme } from '@/theme';
@@ -24,15 +23,31 @@ const createStyles = (theme: Theme) =>
       backgroundColor: theme.colors.surface,
       gap: theme.spacing.sm,
     },
-    gallery: { gap: theme.spacing.sm },
-    photo: {
+    gallery: {
       width: '100%',
-      height: 220,
+      overflow: 'hidden',
       borderRadius: theme.radius.lg,
       backgroundColor: theme.colors.surfaceMuted,
     },
-    thumbnails: { gap: theme.spacing.sm },
-    thumbnail: { width: 120, height: 86, borderRadius: theme.radius.md },
+    photo: {
+      height: 240,
+      backgroundColor: theme.colors.surfaceMuted,
+    },
+    indicators: {
+      flexDirection: 'row',
+      justifyContent: 'center',
+      alignItems: 'center',
+      gap: theme.spacing.xs,
+      paddingVertical: theme.spacing.sm,
+      backgroundColor: theme.colors.surface,
+    },
+    dot: {
+      width: 6,
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: theme.colors.textSubtle,
+    },
+    activeDot: { width: 18, backgroundColor: theme.colors.accent },
     unavailable: {
       alignItems: 'center',
       justifyContent: 'center',
@@ -46,13 +61,11 @@ export const PriceListDetails: React.FC<PriceListDetailsProps> = ({
   const styles = useThemedStyles(createStyles);
   const { t } = useTranslation();
   const [failed, setFailed] = useState<Set<string>>(new Set());
+  const [width, setWidth] = useState(0);
+  const [active, setActive] = useState(0);
 
-  const photoView = (
-    photo: PriceListPhoto,
-    index: number,
-    thumbnail = false
-  ): React.ReactElement => {
-    const style = thumbnail ? styles.thumbnail : styles.photo;
+  const photoView = (photo: PriceListPhoto, index: number): React.ReactElement => {
+    const style = [styles.photo, { width }];
     if (failed.has(photo.id)) {
       return (
         <Pressable
@@ -95,20 +108,37 @@ export const PriceListDetails: React.FC<PriceListDetailsProps> = ({
         ) : null}
       </View>
 
-      <SectionHeader title={t('Photos')} />
       {details.photos.length > 0 ? (
-        <View style={styles.gallery}>
-          {photoView(details.photos[0], 0)}
-          {details.photos.length > 1 ? (
+        <View
+          style={styles.gallery}
+          onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+        >
+          {width > 0 ? (
             <ScrollView
               horizontal
+              pagingEnabled
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.thumbnails}
+              onMomentumScrollEnd={(event) =>
+                setActive(
+                  Math.min(
+                    details.photos.length - 1,
+                    Math.round(event.nativeEvent.contentOffset.x / width)
+                  )
+                )
+              }
             >
-              {details.photos
-                .slice(1)
-                .map((photo, index) => photoView(photo, index + 1, true))}
+              {details.photos.map(photoView)}
             </ScrollView>
+          ) : null}
+          {details.photos.length > 1 ? (
+            <View style={styles.indicators}>
+              {details.photos.map((photo, index) => (
+                <View
+                  key={photo.id}
+                  style={[styles.dot, index === active ? styles.activeDot : null]}
+                />
+              ))}
+            </View>
           ) : null}
         </View>
       ) : (

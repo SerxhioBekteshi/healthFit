@@ -7,7 +7,7 @@ import type {
 
 const clientsQueryKey = ['clients'] as const;
 
-export const useClients = () => {
+export const useClients = (enabled = true) => {
   const queryClient = useQueryClient();
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: clientsQueryKey });
@@ -15,6 +15,7 @@ export const useClients = () => {
   const clientsQuery = useQuery({
     queryKey: clientsQueryKey,
     queryFn: clientsService.list,
+    enabled,
   });
 
   const createClient = useMutation({
@@ -51,6 +52,7 @@ export const useClients = () => {
     clients: clientsQuery.data ?? [],
     isLoading: clientsQuery.isLoading,
     error: clientsQuery.error,
+    refetchClients: clientsQuery.refetch,
     createClient,
     updateClient,
     setClientActive,

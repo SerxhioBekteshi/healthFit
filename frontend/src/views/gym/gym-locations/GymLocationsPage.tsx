@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -14,6 +16,7 @@ import { GymLocationFormDrawer } from './GymLocationFormDrawer';
 import { OpeningHoursEditor } from '@/views/gym/opening-hours/OpeningHoursEditor';
 
 export const GymLocationsPage: React.FC = () => {
+  const navigate = useNavigate();
   const {
     locations,
     isLoading,
@@ -23,7 +26,7 @@ export const GymLocationsPage: React.FC = () => {
     setLocationActive,
   } = useGymLocations();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [hoursOpen, setHoursOpen] = useState(false);
+  const [hoursLocation, setHoursLocation] = useState<GymLocation | null>(null);
   const [editing, setEditing] = useState<GymLocation | null>(null);
 
   const saveMutation = editing ? updateLocation : createLocation;
@@ -125,29 +128,51 @@ export const GymLocationsPage: React.FC = () => {
       actions: true,
       align: 'right',
       cell: (location) => (
-        <>
-          <Button
-            size="sm"
-            variant="secondary"
-            icon="pencil"
-            onClick={() => openDrawer(location)}
-          >
-            {t('Edit')}
-          </Button>
-          <Button
-            size="sm"
-            variant={location.isActive ? 'warning' : 'success'}
-            disabled={setLocationActive.isPending}
-            onClick={() =>
-              setLocationActive.mutate({
-                locationId: location.id,
-                isActive: !location.isActive,
-              })
-            }
-          >
-            {location.isActive ? t('Close') : t('Reopen')}
-          </Button>
-        </>
+        <ActionMenu
+          items={[
+            {
+              label: t('View opening hours'),
+              icon: 'clock',
+              onClick: () => setHoursLocation(location),
+            },
+            {
+              label: t('Edit'),
+              icon: 'pencil',
+              onClick: () => openDrawer(location),
+            },
+            {
+              label: location.isActive ? t('Close') : t('Reopen'),
+              icon: 'power',
+              tone: location.isActive ? 'warning' : 'success',
+              disabled: setLocationActive.isPending,
+              onClick: () =>
+                setLocationActive.mutate({
+                  locationId: location.id,
+                  isActive: !location.isActive,
+                }),
+            },
+            {
+              label: t('Configure classes'),
+              icon: 'dumbbell',
+              onClick: () => navigate(`/classes?locationId=${encodeURIComponent(location.id)}`),
+            },
+            {
+              label: t('Configure staff'),
+              icon: 'users',
+              onClick: () => navigate(`/staff-members?locationId=${encodeURIComponent(location.id)}`),
+            },
+            {
+              label: t('Configure products'),
+              icon: 'bag',
+              onClick: () => navigate(`/products?locationId=${encodeURIComponent(location.id)}`),
+            },
+            {
+              label: t('Configure cards'),
+              icon: 'card',
+              onClick: () => navigate(`/cards-lockers?locationId=${encodeURIComponent(location.id)}`),
+            },
+          ]}
+        />
       ),
     },
   ];
@@ -159,20 +184,6 @@ export const GymLocationsPage: React.FC = () => {
       <PageHeader
         title={t('My')}
         accent={t('gyms')}
-        actions={
-          <>
-            <Button
-              variant="secondary"
-              icon="clock"
-              onClick={() => setHoursOpen(true)}
-            >
-              {t('View opening hours')}
-            </Button>
-            <Button icon="plus" onClick={() => openDrawer(null)}>
-              {t('Add gym')}
-            </Button>
-          </>
-        }
       />
 
       {setLocationActive.error ? (
@@ -185,13 +196,18 @@ export const GymLocationsPage: React.FC = () => {
         isLoading={isLoading}
         error={error?.message ?? null}
         searchPlaceholder={t('Search gyms')}
+        action={
+          <Button icon="plus" onClick={() => openDrawer(null)}>
+            {t('Add location')}
+          </Button>
+        }
         emptyTitle={t('No gyms yet')}
         emptyHint={t('Add the places where your members can train.')}
       />
 
       <OpeningHoursEditor
-        isOpen={hoursOpen}
-        onClose={() => setHoursOpen(false)}
+        location={hoursLocation}
+        onClose={() => setHoursLocation(null)}
       />
       <GymLocationFormDrawer
         isOpen={isDrawerOpen}

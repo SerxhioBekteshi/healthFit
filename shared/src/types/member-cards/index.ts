@@ -1,5 +1,7 @@
 export interface MemberCard {
   id: string;
+  locationId: string;
+  locationName: string;
   clientId: string;
   clientName: string;
   // What the reader sends; unique within the gym.

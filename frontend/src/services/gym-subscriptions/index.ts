@@ -15,6 +15,8 @@ export const gymSubscriptionsService = {
   list: () => apiClient.get<GymSubscription[]>('/gym-subscriptions'),
   // Gym admin: the gym's own plan, payments and address.
   mine: () => apiClient.get<MyGymBilling>('/gym-subscriptions/mine'),
+  startRenewal: () =>
+    apiClient.post<{ url: string }>('/gym-subscriptions/mine/checkout'),
   payments: () => apiClient.get<GymSubscriptionPayment[]>('/billings'),
   create: (input: CreateGymSubscriptionValues) =>
     apiClient.post<GymSubscription>('/gym-subscriptions', input),

@@ -27,6 +27,14 @@ export const ClientLocationsPage: React.FC = () => {
     isLoading: detailsLoading,
     error: detailsError,
   } = usePriceList();
+  const today = hours.data
+    ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(
+        new Intl.DateTimeFormat('en-US', {
+          weekday: 'short',
+          timeZone: hours.data.timezone,
+        }).format(new Date())
+      ) + 1
+    : 0;
 
   return (
     <div className="space-y-8">
@@ -49,54 +57,16 @@ export const ClientLocationsPage: React.FC = () => {
       ) : null}
 
       {!detailsLoading && !detailsError ? (
-        <section>
-          <h2 className="mb-4 text-lg font-semibold text-bone">
-            {t('Photos')}
-          </h2>
+        <section aria-label={t('Photos')}>
           <GymPhotoGallery photos={photos} />
         </section>
       ) : null}
 
       <section>
         <h2 className="mb-4 text-lg font-semibold text-bone">
-          {t('Opening hours')}
-        </h2>
-        {hours.error ? <Alert>{hours.error.message}</Alert> : null}
-        {hours.isLoading ? <Skeleton className="h-56" /> : null}
-        {hours.data ? (
-          <Card className="grid gap-x-8 sm:grid-cols-2">
-            {hours.data.days.map((day) => (
-              <div
-                key={day.weekday}
-                className="flex items-center justify-between gap-4 border-b border-white/10 px-2 py-3 last:border-0"
-              >
-                <span className="text-sm font-medium text-bone">
-                  {weekdayLabels[day.weekday]}
-                </span>
-                <span
-                  className={`text-sm ${
-                    day.opensAt === null ? 'text-bone/40' : 'text-signal'
-                  }`}
-                >
-                  {day.opensAt === null
-                    ? t('Closed')
-                    : `${day.opensAt}–${day.closesAt}`}
-                </span>
-              </div>
-            ))}
-            <p className="col-span-full px-2 pt-3 text-xs text-bone/45">
-              {t('Times are shown in {{timezone}}.', {
-                timezone: hours.data.timezone,
-              })}
-            </p>
-          </Card>
-        ) : null}
-      </section>
-
-      <section>
-        <h2 className="mb-4 text-lg font-semibold text-bone">
           {t('Locations')}
         </h2>
+        {hours.error ? <Alert>{hours.error.message}</Alert> : null}
         {error ? <Alert>{error.message}</Alert> : null}
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-2" aria-busy="true">
@@ -113,6 +83,12 @@ export const ClientLocationsPage: React.FC = () => {
         <div className="grid gap-4 md:grid-cols-2">
           {locations.map((location) => {
             const link = locationMapLink(location);
+            const schedule = hours.data?.locations.find(
+              (item) => item.locationId === location.id
+            );
+            const todayHours = schedule?.days.find(
+              (day) => day.weekday === today
+            );
             return (
               <Card key={location.id} flush className="overflow-hidden">
                 {location.latitude !== null &&
@@ -159,6 +135,56 @@ export const ClientLocationsPage: React.FC = () => {
                       >
                         {location.phone}
                       </a>
+                    ) : null}
+                  </div>
+                  <div className="mt-5 border-t border-white/10 pt-4">
+                    <p className="mb-3 text-sm font-semibold text-bone">
+                      {t('Opening hours')}
+                    </p>
+                    {hours.isLoading ? <Skeleton className="h-14" /> : null}
+                    {hours.data && !schedule ? (
+                      <Alert>{t('Opening hours unavailable for this location.')}</Alert>
+                    ) : null}
+                    {hours.data && schedule && todayHours ? (
+                      <>
+                        <div className="flex items-center justify-between gap-3 rounded-xl bg-signal/[0.07] px-3 py-3">
+                          <span className="text-sm font-medium text-bone">
+                            {t('Today')} · {weekdayLabels[today]}
+                          </span>
+                          <span className="text-sm font-semibold text-signal">
+                            {todayHours.opensAt === null
+                              ? t('Closed')
+                              : `${todayHours.opensAt}–${todayHours.closesAt}`}
+                          </span>
+                        </div>
+                        <details className="group mt-3 text-sm">
+                          <summary className="cursor-pointer text-signal">
+                            {t('View all days')}
+                          </summary>
+                          <div className="mt-3 divide-y divide-white/10">
+                            {schedule.days
+                              .filter((day) => day.weekday !== today)
+                              .map((day) => (
+                                <div
+                                  key={day.weekday}
+                                  className="flex justify-between gap-3 py-2 text-bone/70"
+                                >
+                                  <span>{weekdayLabels[day.weekday]}</span>
+                                  <span>
+                                    {day.opensAt === null
+                                      ? t('Closed')
+                                      : `${day.opensAt}–${day.closesAt}`}
+                                  </span>
+                                </div>
+                              ))}
+                            <p className="pt-3 text-xs text-bone/45">
+                              {t('Times are shown in {{timezone}}.', {
+                                timezone: hours.data.timezone,
+                              })}
+                            </p>
+                          </div>
+                        </details>
+                      </>
                     ) : null}
                   </div>
                 </div>

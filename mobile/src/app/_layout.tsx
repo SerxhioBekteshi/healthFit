@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { Stack } from 'expo-router';
+import { Platform } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { ErrorState } from '@/components/ui/EmptyState';
@@ -59,6 +60,7 @@ const RootNavigator: React.FC = () => {
           headerShadowVisible: false,
           headerBackButtonDisplayMode: 'minimal',
           contentStyle: { backgroundColor: colors.background },
+          gestureEnabled: Platform.OS === 'ios',
         }}
       >
         {/* Only members who are signed in reach the app; everyone else lands on the sign-in screen. */}
@@ -78,6 +80,7 @@ const RootNavigator: React.FC = () => {
         </Stack.Protected>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+          <Stack.Screen name="forgot-password" options={{ title: t('Reset your password') }} />
           <Stack.Screen name="sign-up" options={{ headerShown: false }} />
         </Stack.Protected>
       </Stack>

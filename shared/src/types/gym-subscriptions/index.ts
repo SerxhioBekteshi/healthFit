@@ -24,6 +24,8 @@ export interface GymSubscription {
   customDomainPrice: number | null;
   // What the next payment charges: one period, the add-on and the setup fee while it is unpaid.
   amountDue: number;
+  // Only an already-paid subscription whose next period is due can use hosted card checkout.
+  renewalAvailable: boolean;
   locations: number;
   // The currency of the gym the subscription belongs to.
   currency: CurrencyCode;

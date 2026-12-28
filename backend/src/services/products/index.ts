@@ -4,6 +4,8 @@ import type { Product as ProductRow } from '@prisma/client';
 import { chargePayment } from '@/payments';
 import { ForbiddenError, NotFoundError, ValidationError } from '@/errors';
 import { ledger } from '@/services/ledger';
+import { gymLocationService } from '@/services/gym-locations';
+import { autoInvoice } from '@/services/finances/invoices';
 import { paymentSettingsService } from '@/services/payment-settings';
 import { uploadService } from '@/services/uploads';
 import type { TenantContext } from '@/tenant/context';
@@ -15,9 +17,14 @@ import {
   type PurchaseProductValues,
 } from '@gym/shared/validation/products';
 
-const toDto = (row: ProductRow): Product => ({
+type ProductWithLocation = ProductRow & { location: { name: string } };
+const withLocation = { location: { select: { name: true } } } as const;
+
+const toDto = (row: ProductWithLocation): Product => ({
   id: row.id,
   gymId: row.gymId,
+  locationId: row.locationId,
+  locationName: row.location.name,
   name: row.name,
   category: row.category,
   imageUrl: row.imageUrl,
@@ -51,8 +58,8 @@ const toData = (
 const requireProduct = async (
   ctx: TenantContext,
   id: string
-): Promise<ProductRow> => {
-  const row = await ctx.db.product.findFirst({ where: { id } });
+): Promise<ProductWithLocation> => {
+  const row = await ctx.db.product.findFirst({ where: { id }, include: withLocation });
   if (!row) {
     throw new NotFoundError('Product not found.');
   }
@@ -67,6 +74,7 @@ export const productService = {
         ctx.role === 'client'
           ? {
               isActive: true,
+              location: { isActive: true },
               OR: [
                 { stock: { gt: 0 } },
                 { category: { in: ['shake', 'smoothie'] } },
@@ -74,13 +82,16 @@ export const productService = {
             }
           : {},
       orderBy: { name: 'asc' },
+      include: withLocation,
     });
     return rows.map(toDto);
   },
 
   async create(ctx: TenantContext, input: ProductFormValues): Promise<Product> {
+    const location = await gymLocationService.resolveActive(ctx, input.locationId);
     const row = await ctx.db.product.create({
-      data: { gymId: ctx.gymId, ...toData(ctx, input) },
+      data: { gymId: ctx.gymId, locationId: location.id, ...toData(ctx, input) },
+      include: withLocation,
     });
     return toDto(row);
   },
@@ -91,9 +102,15 @@ export const productService = {
     input: ProductFormValues
   ): Promise<Product> {
     const current = await requireProduct(ctx, id);
+    if (input.locationId !== undefined && input.locationId !== current.locationId) {
+      await gymLocationService.resolveActive(ctx, input.locationId);
+    }
     await ctx.db.product.updateMany({
       where: { id },
-      data: toData(ctx, input, current),
+      data: {
+        ...toData(ctx, input, current),
+        ...(input.locationId !== undefined ? { locationId: input.locationId } : {}),
+      },
     });
     return toDto(await requireProduct(ctx, id));
   },
@@ -135,7 +152,7 @@ export const productService = {
     }
 
     const product = await ctx.db.product.findFirst({
-      where: { id: productId, isActive: true },
+      where: { id: productId, isActive: true, location: { isActive: true } },
     });
     if (!product) {
       throw new NotFoundError('Product not found or unavailable.');
@@ -226,6 +243,14 @@ export const productService = {
               },
             });
           }
+          await autoInvoice(tx, ctx.gymId, {
+            source: 'product', sourceId: sale.id, clientId,
+            buyerName: clientId
+              ? (await tx.client.findFirstOrThrow({ where: { id: clientId } })).fullName
+              : 'Walk-in customer',
+            description: fresh.name, amount: sale.total, method,
+            settled: true, actorId: ctx.user.id,
+          });
           return sale;
         },
         { isolationLevel: 'Serializable' }

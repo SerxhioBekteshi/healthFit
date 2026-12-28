@@ -134,10 +134,18 @@ export default function SignInScreen(): React.ReactElement {
         </Pressable>
       </View>
 
-      <Text variant="caption" tone="subtle" align="center">
-        {t('Forgot your password? Ask your gym for a new invite link.')}
-        {__DEV__ ? `\nServer: ${API_ORIGIN}` : ''}
-      </Text>
+      {__DEV__ ? (
+        <Text variant="caption" tone="subtle" align="center">
+          {`Server: ${API_ORIGIN}`}
+        </Text>
+      ) : null}
+      <Pressable
+        accessibilityRole="link"
+        onPress={() => router.push('/forgot-password')}
+        style={{ alignItems: 'center' }}
+      >
+        <Text variant="body" tone="accent">{t('Forgot password?')}</Text>
+      </Pressable>
     </Screen>
   );
 }

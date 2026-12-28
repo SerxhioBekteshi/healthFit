@@ -1,5 +1,6 @@
 import type {
   GymClass as ClassRow,
+  GymLocation as LocationRow,
   Prisma,
   StaffMember as StaffRow,
 } from '@prisma/client';
@@ -10,7 +11,7 @@ import type { GymClass } from '@gym/shared/types';
 import type { ClassFormValues } from '@gym/shared/validation/classes';
 import { DEFAULT_CLASSES } from './defaults';
 
-type ClassWithStaff = ClassRow & { staffMember: StaffRow | null };
+type ClassWithStaff = ClassRow & { staffMember: StaffRow | null; location: LocationRow };
 
 const DAY_NAMES = [
   'Monday',
@@ -25,6 +26,8 @@ const DAY_NAMES = [
 const toDto = (row: ClassWithStaff): GymClass => ({
   id: row.id,
   gymId: row.gymId,
+  locationId: row.locationId,
+  locationName: row.location.name,
   name: row.name,
   description: row.description,
   weekdays: row.weekdays,
@@ -37,7 +40,7 @@ const toDto = (row: ClassWithStaff): GymClass => ({
   updatedAt: row.updatedAt.toISOString(),
 });
 
-const withStaff = { staffMember: true } as const;
+const withStaff = { staffMember: true, location: true } as const;
 
 const requireClass = async (
   ctx: TenantContext,
@@ -86,6 +89,12 @@ const prepare = async (
   current?: ClassRow
 ) => {
   const weekdays = [...new Set(input.weekdays)].sort();
+  const location = await ctx.db.gymLocation.findFirst({
+    where: { id: input.locationId },
+  });
+  if (!location) {
+    throw new NotFoundError('Location not found.');
+  }
   if (!current || current.isActive) {
     await openingHoursService.assertClassTime(ctx, { ...input, weekdays });
   }
@@ -102,11 +111,15 @@ const prepare = async (
     if (!staff) {
       throw new NotFoundError('Staff member not found or inactive.');
     }
+    if (staff.locationId !== location.id) {
+      throw new ValidationError('Instructor must belong to this class location.');
+    }
     await assertInstructorFree(ctx, staff, { ...input, weekdays }, current?.id);
     staffMemberId = staff.id;
   }
   return {
     name: input.name,
+    locationId: location.id,
     description: input.description,
     weekdays,
     startTime: input.startTime,
@@ -118,18 +131,25 @@ const prepare = async (
 export const classService = {
   // Called when a gym is created so its timetable is not empty.
   async createDefaults(
-    db: Pick<Prisma.TransactionClient, 'gymClass'>,
-    gymId: string
+    db: { gymClass: { createMany(args: { data: Prisma.GymClassCreateManyInput[] }): Promise<unknown> } },
+    gymId: string,
+    locationId: string,
+    hours: { opensAt: string; closesAt: string }
   ): Promise<void> {
     await db.gymClass.createMany({
-      data: DEFAULT_CLASSES.map((item) => ({ gymId, ...item })),
+      data: DEFAULT_CLASSES.map((item) => ({
+        gymId,
+        locationId,
+        ...item,
+        isActive: item.startTime >= hours.opensAt && item.endTime <= hours.closesAt,
+      })),
     });
   },
 
   async list(ctx: TenantContext): Promise<GymClass[]> {
     const rows = await ctx.db.gymClass.findMany({
       // Members only see what is on the timetable.
-      where: ctx.role === 'client' ? { isActive: true } : {},
+      where: ctx.role === 'client' ? { isActive: true, location: { isActive: true } } : {},
       include: withStaff,
       orderBy: [{ startTime: 'asc' }, { name: 'asc' }],
     });

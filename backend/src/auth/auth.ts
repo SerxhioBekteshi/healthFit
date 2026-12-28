@@ -1,10 +1,11 @@
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
-import { bearer } from 'better-auth/plugins';
+import { bearer, emailOTP } from 'better-auth/plugins';
 import { env } from '@/config/env';
 import { prisma } from '@/db/client';
 import { isTrustedWebOrigin } from '@/tenant/origins';
 import { myGymService } from '@/services/my-gyms';
+import { sendMail } from '@/mail';
 
 export const auth = betterAuth({
   baseURL: env.authUrl,
@@ -24,6 +25,7 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
+    revokeSessionsOnPasswordReset: true,
     // Accounts are created by gym/platform admins, never by self sign-up.
     disableSignUp: true,
   },
@@ -39,7 +41,29 @@ export const auth = betterAuth({
     },
   },
   // Web uses the session cookie; mobile reads `set-auth-token` and sends `Authorization: Bearer`.
-  plugins: [bearer()],
+  plugins: [
+    bearer(),
+    emailOTP({
+      disableSignUp: true,
+      storeOTP: 'hashed',
+      expiresIn: 600,
+      allowedAttempts: 5,
+      generateOTP: ({ type }) =>
+        type === 'forget-password' && env.nodeEnv !== 'production'
+          ? '111111'
+          : undefined,
+      sendVerificationOTP: async ({ email, otp, type }) => {
+        if (type !== 'forget-password') {
+          throw new Error('Email OTP is only enabled for password resets.');
+        }
+        await sendMail({
+          to: email,
+          subject: 'Reset your HealthFIT password',
+          text: `Your HealthFIT password reset code is ${otp}. It expires in 10 minutes. If you did not ask for it, ignore this message.`,
+        });
+      },
+    }),
+  ],
   databaseHooks: {
     session: {
       create: {

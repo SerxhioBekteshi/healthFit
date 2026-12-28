@@ -1,6 +1,8 @@
 import { Router } from 'express';
-import { ok, parseBody, withPlatform, withTenant } from '@/http/withTenant';
+import { ok, parseBody, withBillingTenant, withPlatform } from '@/http/withTenant';
 import { gymSubscriptionService } from '@/services/gym-subscriptions';
+import { subscriptionCheckoutService } from '@/services/gym-subscriptions/checkout';
+import { ValidationError } from '@/errors';
 import {
   createGymSubscriptionSchema,
   subscriptionPaymentSchema,
@@ -12,11 +14,27 @@ export const gymSubscriptionsRouter = Router();
 
 gymSubscriptionsRouter.get(
   '/mine',
-  withTenant(['gym_admin'], async (ctx) =>
+  withBillingTenant(async (ctx) =>
     ok(await gymSubscriptionService.mine(ctx))
   )
 );
 
+gymSubscriptionsRouter.post(
+  '/mine/checkout',
+  withBillingTenant(async (ctx) =>
+    ok(await subscriptionCheckoutService.start(ctx), 201)
+  )
+);
+
+export const gymSubscriptionWebhookRouter = Router();
+gymSubscriptionWebhookRouter.post('/', async (req, res) => {
+  const signature = req.header('stripe-signature');
+  if (!signature || !Buffer.isBuffer(req.body)) {
+    throw new ValidationError('Invalid payment webhook.');
+  }
+  await subscriptionCheckoutService.webhook(req.body, signature);
+  res.json({ received: true });
+});
 gymSubscriptionsRouter.get(
   '/',
   withPlatform(async (ctx) => ok(await gymSubscriptionService.list(ctx)))

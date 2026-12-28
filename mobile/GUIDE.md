@@ -14,7 +14,7 @@ The bottom menu has five items:
 | **Membership** | Sees the queue of memberships (active, up next, pending) and buys a plan with credit or card                                                                                   |
 | **Check-in**   | Shows the QR code reception scans, the card number, the locker, and can check out                                                                                              |
 | **Training**   | Browses the gym's workout programs (days and exercises) and the weekly class timetable                                                                                         |
-| **Profile**    | Sees name and email, opens **Balance** (top up, history), **My visits**, **Gym details** (photos, notes, opening hours, maps and directions), and the **Settings**: language, appearance (light/dark), change password, sign out |
+| **Profile**    | Sees name and email, opens **Balance** (top up, history), **My visits**, **Gym details** (photos, each location's opening hours, maps and directions), and the **Settings**: language, appearance (light/dark), change password, sign out |
 
 That is five menu items, one of which (Profile) leads to the secondary screens.
 
@@ -106,6 +106,10 @@ npx expo-doctor      # diagnose a broken setup
 ```
 
 Edit a file and save: the app on your phone reloads by itself (Fast Refresh).
+
+On iOS, swipe inward from the **left edge** to go back from a screen opened from Profile (or from sign-up to sign-in). The bottom tabs are destinations, not back-stack screens; switch between them with the tab bar.
+
+While running in **Expo Go development mode**, shake the phone to open Expo's developer menu, then choose **Open DevTools** and inspect the **Console** tab on your computer. On iOS you can also touch the screen with three fingers; in the simulator use `Ctrl+Cmd+Z`. You can press `J` in the Expo terminal to open DevTools directly. This is a development feature, not an in-app log viewer or a production feature; never log passwords, tokens or other private member data.
 
 ## 4. How the code is organised
 

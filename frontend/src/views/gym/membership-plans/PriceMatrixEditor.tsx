@@ -7,6 +7,7 @@ import {
 import { FrequencyHeading } from '@/components/membership-plans/PriceMatrix';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 import { fieldInputClass } from '@/components/common/FormField';
 import { getCurrency, t } from '@/i18n';
 import { planTerms, weeklyVisitsLabel } from '@/utils/constants/labels';
@@ -194,22 +195,16 @@ export const PriceMatrixEditor: React.FC<PriceMatrixEditorProps> = ({
         <div className="flex items-center gap-3 text-xs text-bone/50">
           <span>{t('Leave a price empty to take it off the list.')}</span>
           {addable.length > 0 ? (
-            <select
-              aria-label={t('Add a weekly frequency')}
-              className="rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1.5 text-xs text-bone"
+            <Select
+              label={t('Add a weekly frequency')}
+              hideLabel
               value=""
-              onChange={(event) => {
-                const value = Number(event.target.value);
-                setExtraColumns((current) => [...current, value]);
+              onChange={(value) => {
+                setExtraColumns((current) => [...current, Number(value)]);
               }}
-            >
-              <option value="">{t('+ Add frequency')}</option>
-              {addable.map((value) => (
-                <option key={value} value={value}>
-                  {weeklyVisitsLabel(value)}
-                </option>
-              ))}
-            </select>
+              options={[{ value: '', label: t('+ Add frequency') },
+                ...addable.map((value) => ({ value: String(value), label: weeklyVisitsLabel(value) }))]}
+            />
           ) : null}
         </div>
         <div className="flex gap-2">

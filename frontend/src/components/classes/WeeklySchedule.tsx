@@ -48,6 +48,7 @@ export const WeeklySchedule: React.FC<{ classes: GymClass[] }> = ({
                     </p>
                     <div className="min-w-0 text-sm">
                       <p className="font-medium text-bone">{item.name}</p>
+                      <p className="text-xs text-signal/85">{item.locationName}</p>
                       {item.staffMemberName ? (
                         <p className="text-xs text-bone/60">
                           {t('with {{name}}', { name: item.staffMemberName })}

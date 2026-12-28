@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Alert } from '@/components/ui/Alert';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { FilterSelect } from '@/components/ui/FilterSelect';
 import { Table, type Column } from '@/components/ui/Table';
 import { useStaffMembers } from '@/hooks/staff-members';
+import { useGymLocations } from '@/hooks/gym-locations';
 import { useConfirm } from '@/hooks/confirm';
 import { useTableController } from '@/hooks/table';
 import { t } from '@/i18n';
@@ -22,6 +25,13 @@ export const StaffMembersPage: React.FC = () => {
     updateStaffMember,
     setStaffMemberActive,
   } = useStaffMembers();
+  const { locations, error: locationsError } = useGymLocations();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const locationId = searchParams.get('locationId');
+  const selectedLocationId = locations.find((location) => location.id === locationId)?.id
+    ?? locations.find((location) => location.isActive)?.id
+    ?? locations[0]?.id
+    ?? '';
   const { confirm, dialog } = useConfirm();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<StaffMember | null>(null);
@@ -71,6 +81,13 @@ export const StaffMembersPage: React.FC = () => {
       header: t('Specialty'),
       searchValue: (member) => member.specialty,
       cell: (member) => member.specialty || '—',
+    },
+    {
+      key: 'location',
+      header: t('Gym location'),
+      sortValue: (member) => member.locationName,
+      searchValue: (member) => member.locationName,
+      cell: (member) => member.locationName,
     },
     {
       key: 'status',
@@ -132,30 +149,45 @@ export const StaffMembersPage: React.FC = () => {
     },
   ];
 
-  const table = useTableController({ rows: staffMembers, columns });
+  const table = useTableController({
+    rows: staffMembers.filter((member) => member.locationId === selectedLocationId),
+    columns,
+  });
 
   return (
     <>
       <PageHeader
         title={t('Your')}
         accent={t('staff')}
-        actions={
-          <Button icon="plus" onClick={() => openDrawer(null)}>
-            {t('Add staff member')}
-          </Button>
-        }
       />
 
       {setStaffMemberActive.error ? (
         <Alert className="mb-4">{setStaffMemberActive.error.message}</Alert>
       ) : null}
+      {locationsError ? <Alert className="mb-4">{locationsError.message}</Alert> : null}
 
       <Table
         controller={table}
         rowKey={(member) => member.id}
         isLoading={isLoading}
-        error={error?.message ?? null}
+        error={error?.message ?? locationsError?.message ?? null}
         searchPlaceholder={t('Search staff')}
+        toolbar={
+          <FilterSelect
+            label={t('Gym location')}
+            value={selectedLocationId}
+            options={locations.map((location) => ({ value: location.id, label: location.name }))}
+            onChange={(value) => {
+              setSearchParams({ locationId: value });
+              table.setPage(0);
+            }}
+          />
+        }
+        action={
+          <Button icon="plus" onClick={() => openDrawer(null)}>
+            {t('Add staff member')}
+          </Button>
+        }
         emptyTitle={t('No staff yet')}
         emptyHint={t(
           'Add your trainers and instructors to assign them to classes.'
@@ -165,6 +197,8 @@ export const StaffMembersPage: React.FC = () => {
       <StaffMemberFormDrawer
         isOpen={isDrawerOpen}
         staffMember={editing}
+        locations={locations}
+        defaultLocationId={selectedLocationId}
         isPending={saveMutation.isPending}
         serverError={serverError}
         onSubmit={onSubmit}

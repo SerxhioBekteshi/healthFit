@@ -1,5 +1,6 @@
 import React from 'react';
 import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 import type { TableController } from '@/hooks/table';
 import { t } from '@/i18n';
 
@@ -44,22 +45,16 @@ export function TablePagination<T>({
           {t('Showing {{from}}–{{to}} of {{total}}', { from, to, total })}
         </p>
         {showPageSize && pageSizeOptions.length > 1 ? (
-          <label className="flex items-center gap-2">
-            {t('Rows per page')}
-            <select
-              value={pageSize}
-              onChange={(event) =>
-                controller.setPageSize(Number(event.target.value))
-              }
-              className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 text-xs text-bone outline-none focus:border-signal/60"
-            >
-              {pageSizeOptions.map((size) => (
-                <option key={size} value={size}>
-                  {size}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="flex items-center gap-2">
+            <span>{t('Rows per page')}</span>
+            <Select
+              label={t('Rows per page')}
+              variant="pagination"
+              value={String(pageSize)}
+              options={pageSizeOptions.map((size) => ({ value: String(size), label: String(size) }))}
+              onChange={(value) => controller.setPageSize(Number(value))}
+            />
+          </div>
         ) : null}
       </div>
 

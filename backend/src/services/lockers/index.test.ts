@@ -148,7 +148,7 @@ afterAll(async () => {
 });
 
 const issue = (clientId: string, number: string) =>
-  memberCardService.issue(admin(), { clientId, number });
+  memberCardService.issue(admin(), { clientId, number, locationId });
 
 const addLockers = (
   from = 1,
@@ -159,6 +159,35 @@ const addLockers = (
   lockerService.createRange(admin(), { locationId, gender, prefix, from, to });
 
 describe('memberCardService', () => {
+  it('records the issuing location without changing gym-wide card access', async () => {
+    const branch = await prisma.gymLocation.create({
+      data: { gymId, name: 'Branch' },
+    });
+    const card = await memberCardService.issue(admin(), {
+      clientId: anaId, number: 'BR-123', locationId: branch.id,
+    });
+    expect(card).toMatchObject({ locationId: branch.id, locationName: 'Branch' });
+    await expect(
+      memberCardService.issue(admin(), { clientId: bobId, number: 'B-123' })
+    ).rejects.toBeInstanceOf(ValidationError);
+    const foreign = await prisma.gymLocation.create({
+      data: { gymId: otherGymId, name: 'Other' },
+    });
+    await expect(
+      memberCardService.issue(admin(), {
+        clientId: bobId, number: 'B-123', locationId: foreign.id,
+      })
+    ).rejects.toBeInstanceOf(ValidationError);
+    const inResult = await attendanceService.scan(admin(), card.number, NOW, locationId);
+    expect(inResult.record.locationId).toBe(locationId);
+    await prisma.gymLocation.update({ where: { id: branch.id }, data: { isActive: false } });
+    await expect(
+      memberCardService.issue(admin(), {
+        clientId: bobId, number: 'B-123', locationId: branch.id,
+      })
+    ).rejects.toBeInstanceOf(ValidationError);
+  });
+
   it('stores the number in upper case and replaces the active card', async () => {
     const first = await issue(anaId, 'ab-12');
     expect(first.number).toBe('AB-12');
@@ -190,6 +219,9 @@ describe('memberCardService', () => {
       memberCardService.issue(adminContext(otherGymId), {
         clientId: otherClient.id,
         number: 'AB-12',
+        locationId: (await prisma.gymLocation.create({
+          data: { gymId: otherGymId, name: 'Other' },
+        })).id,
       })
     ).resolves.toMatchObject({ number: 'AB-12' });
 

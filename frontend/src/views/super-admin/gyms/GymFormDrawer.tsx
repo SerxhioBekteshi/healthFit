@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { Drawer } from '@/components/ui/Drawer';
+import { Select } from '@/components/ui/Select';
 import { FormField, fieldInputClass } from '@/components/common/FormField';
 import { t } from '@/i18n';
 import {
@@ -10,7 +11,6 @@ import {
   currencyNames,
 } from '@/utils/constants/countries';
 import type {
-  CountryCode,
   Gym,
   PlatformDomainSettings,
 } from '@gym/shared/types';
@@ -79,6 +79,7 @@ export const GymFormDrawer: React.FC<GymFormDrawerProps> = ({
 }) => {
   const {
     register,
+    control,
     handleSubmit,
     reset,
     setValue,
@@ -144,27 +145,14 @@ export const GymFormDrawer: React.FC<GymFormDrawerProps> = ({
               {countryNames[country]}
             </p>
           ) : (
-            <select
-              id="country"
-              className={fieldInputClass}
-              {...register('country', {
-                // A new gym starts with the country's timezone; an existing one keeps its own.
-                onChange: (event: React.ChangeEvent<HTMLSelectElement>) => {
-                  if (!gym) {
-                    setValue(
-                      'timezone',
-                      countryConfig[event.target.value as CountryCode].timezone
-                    );
-                  }
-                },
-              })}
-            >
-              {COUNTRY_CODES.map((code) => (
-                <option key={code} value={code}>
-                  {countryNames[code]}
-                </option>
-              ))}
-            </select>
+            <Controller control={control} name="country" render={({ field }) => (
+              <Select id="country" label={t('Country')} hideLabel value={field.value}
+                options={COUNTRY_CODES.map((value) => ({ value, label: countryNames[value] }))}
+                onChange={(value) => {
+                  field.onChange(value);
+                  if (!gym) setValue('timezone', countryConfig[value].timezone);
+                }} />
+            )} />
           )}
         </FormField>
 

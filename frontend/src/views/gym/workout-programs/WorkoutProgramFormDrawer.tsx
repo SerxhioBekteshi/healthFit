@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { Drawer } from '@/components/ui/Drawer';
+import { Select } from '@/components/ui/Select';
 import { FormField, fieldInputClass } from '@/components/common/FormField';
 import { ImageField } from '@/components/common/ImageField';
 import { ProgramCover } from '@/components/workout-programs/ProgramCover';
@@ -158,17 +159,11 @@ export const WorkoutProgramFormDrawer: React.FC<
             label={t('Level')}
             error={errors.level?.message}
           >
-            <select
-              id="program-level"
-              className={fieldInputClass}
-              {...register('level')}
-            >
-              {workoutLevels.map((level) => (
-                <option key={level} value={level}>
-                  {workoutLevelLabels[level]}
-                </option>
-              ))}
-            </select>
+            <Controller control={control} name="level" render={({ field }) => (
+              <Select id="program-level" label={t('Level')} hideLabel value={field.value}
+                options={workoutLevels.map((value) => ({ value, label: workoutLevelLabels[value] }))}
+                onChange={field.onChange} />
+            )} />
           </FormField>
           <FormField
             id="program-sessions"

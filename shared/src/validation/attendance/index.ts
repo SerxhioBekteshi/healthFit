@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isoDateSchema } from '../common';
 
 export const checkInSchema = z.object({
   clientId: z.string().trim().min(1, 'Enter a check-in code.'),
@@ -29,3 +30,18 @@ export const attendanceDaysQuerySchema = z.object({
 });
 
 export type AttendanceDaysQuery = z.infer<typeof attendanceDaysQuerySchema>;
+
+export const attendanceHistoryQuerySchema = z
+  .object({
+    cursor: z.string().min(1).optional(),
+    limit: z.coerce.number().int().positive().optional(),
+    locationId: z.string().trim().min(1).optional(),
+    from: isoDateSchema.optional(),
+    to: isoDateSchema.optional(),
+  })
+  .refine((query) => !query.from || !query.to || query.from <= query.to, {
+    message: 'The start date must not be after the end date.',
+    path: ['to'],
+  });
+
+export type AttendanceHistoryQuery = z.infer<typeof attendanceHistoryQuerySchema>;

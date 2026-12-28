@@ -20,6 +20,7 @@ export const isPreparedCategory = (category: ProductCategory): boolean =>
   category === 'shake' || category === 'smoothie';
 
 export const productFormSchema = z.object({
+  locationId: z.string().min(1, 'Select a gym location.').optional(),
   name: z.string().trim().min(1, 'Product name is required.'),
   category: productCategorySchema.optional(),
   imageUrl: uploadedImageUrlSchema.optional(),

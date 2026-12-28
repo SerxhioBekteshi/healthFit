@@ -38,7 +38,12 @@ export const useBalance = (
   const deposit = useMutation({
     meta: { success: 'Funds added to the balance.' },
     mutationFn: (input: DepositValues) => balanceService.deposit(input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['balance'] }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['balance'] }),
+        queryClient.invalidateQueries({ queryKey: ['clients'] }),
+      ]);
+    },
   });
 
   const pages = summaryQuery.data?.pages ?? [];

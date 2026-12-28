@@ -13,8 +13,14 @@ openingHoursRouter.get(
 );
 
 openingHoursRouter.put(
-  '/',
-  withTenant(['gym_admin'], async (ctx, req) =>
-    ok(await openingHoursService.update(ctx, parseBody(req, openingHoursSchema)))
+  '/:locationId',
+  withTenant(['gym_admin'], async (ctx, req, params) =>
+    ok(
+      await openingHoursService.update(
+        ctx,
+        params.locationId,
+        parseBody(req, openingHoursSchema)
+      )
+    )
   )
 );

@@ -8,7 +8,7 @@ import type { Column } from '@/components/ui/Table';
 import { t } from '@/i18n';
 import type { Client, Membership } from '@gym/shared/types';
 import { genderLabels } from '@/utils/constants/labels';
-import { formatDay } from '@/utils/format';
+import { formatDay, formatMoney } from '@/utils/format';
 import { membershipPayment, membershipVisits } from './membershipSummary';
 
 interface ClientColumnOptions {
@@ -143,6 +143,17 @@ export const clientColumns = ({
       const membership = summaries.get(client.id);
       return membership ? membershipPayment(membership) : '—';
     },
+  },
+  {
+    key: 'balance',
+    header: t('Balance'),
+    sortValue: (client) => client.balance,
+    searchValue: (client) => formatMoney(client.balance),
+    cell: (client) => (
+      <span className={client.balance > 0 ? 'font-semibold text-signal' : 'text-bone/60'}>
+        {formatMoney(client.balance)}
+      </span>
+    ),
   },
   {
     key: 'status',

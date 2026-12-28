@@ -155,6 +155,11 @@ export const LoginPage: React.FC = () => {
                 {...register('password')}
               />
             </FormField>
+            <div className="text-right">
+              <Link to="/forgot-password" className="text-sm font-medium text-signal hover:underline">
+                {t('Forgot password?')}
+              </Link>
+            </div>
 
             {errors.root?.message ? <Alert>{errors.root.message}</Alert> : null}
 

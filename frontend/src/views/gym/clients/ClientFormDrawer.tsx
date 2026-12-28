@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm, type DefaultValues } from 'react-hook-form';
+import { Controller, useForm, type DefaultValues } from 'react-hook-form';
 import { Drawer } from '@/components/ui/Drawer';
+import { Select } from '@/components/ui/Select';
 import { FormField, fieldInputClass } from '@/components/common/FormField';
 import { t } from '@/i18n';
 import type { Client } from '@gym/shared/types';
@@ -39,6 +40,7 @@ export const ClientFormDrawer: React.FC<ClientFormDrawerProps> = ({
   const isEditing = client !== null;
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors },
@@ -115,18 +117,12 @@ export const ClientFormDrawer: React.FC<ClientFormDrawerProps> = ({
           label={t('Gender')}
           error={errors.gender?.message}
         >
-          <select
-            id="gender"
-            className={fieldInputClass}
-            {...register('gender')}
-          >
-            <option value="">{t('Select...')}</option>
-            {genders.map((value) => (
-              <option key={value} value={value}>
-                {genderLabels[value]}
-              </option>
-            ))}
-          </select>
+          <Controller control={control} name="gender" render={({ field }) => (
+            <Select id="gender" label={t('Gender')} hideLabel value={field.value ?? ''}
+              options={[{ value: '', label: t('Select...') },
+                ...genders.map((value) => ({ value, label: genderLabels[value] }))]}
+              onChange={(value) => field.onChange(value || undefined)} />
+          )} />
         </FormField>
       </form>
     </Drawer>

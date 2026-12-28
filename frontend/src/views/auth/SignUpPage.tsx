@@ -1,13 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { FormField, fieldInputClass } from '@/components/common/FormField';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { Alert } from '@/components/ui/Alert';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { BrandName } from '@/components/ui/BrandName';
 import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 import { useSubmitSignupRequest } from '@/hooks/signup-requests';
 import { SignupPlanFields } from '@/views/auth/SignupPlanFields';
 import type { CountryCode, CurrencyCode } from '@gym/shared/types';
@@ -79,7 +80,7 @@ export const SignUpPage: React.FC = () => {
       company: '',
     },
   });
-  const { register, handleSubmit, watch } = form;
+  const { register, handleSubmit, watch, control } = form;
   const {
     formState: { errors },
   } = form;
@@ -209,17 +210,11 @@ export const SignUpPage: React.FC = () => {
                   error={errors.country?.message}
                   {...field}
                 >
-                  <select
-                    id="country"
-                    className={fieldInputClass}
-                    {...register('country')}
-                  >
-                    {COUNTRY_CODES.map((code) => (
-                      <option key={code} value={code}>
-                        {countryNames[code]}
-                      </option>
-                    ))}
-                  </select>
+                  <Controller control={control} name="country" render={({ field: country }) => (
+                    <Select id="country" label="Country" hideLabel value={country.value}
+                      options={COUNTRY_CODES.map((value) => ({ value, label: countryNames[value] }))}
+                      onChange={country.onChange} />
+                  )} />
                 </FormField>
                 <FormField
                   id="location"

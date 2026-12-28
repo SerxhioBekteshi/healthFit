@@ -8,6 +8,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useAccessSettings } from '@/hooks/access-settings';
 import { useAttendance } from '@/hooks/attendance';
@@ -171,22 +172,11 @@ export const AttendancePage: React.FC = () => {
             </p>
 
             {hasSeveralLocations ? (
-              <label className="mt-4 block">
-                <span className="mb-1.5 block text-xs font-medium text-bone/50">
-                  {t('Checking in at')}
-                </span>
-                <select
-                  value={locationId}
-                  onChange={(event) => chooseLocation(event.target.value)}
-                  className={fieldInputClass}
-                >
-                  {activeLocations.map((location) => (
-                    <option key={location.id} value={location.id}>
-                      {location.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <div className="mt-4">
+                <Select label={t('Checking in at')} value={locationId}
+                  options={activeLocations.map((location) => ({ value: location.id, label: location.name }))}
+                  onChange={chooseLocation} />
+              </div>
             ) : null}
 
             <form

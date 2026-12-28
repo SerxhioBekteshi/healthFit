@@ -49,6 +49,13 @@ export const withTenant =
     res.status(result.status).json(result.body);
   };
 
+export const withBillingTenant = (handler: TenantHandler): RequestHandler =>
+  async (req, res) => {
+    const ctx = await requireTenant(req, ['gym_admin'], true);
+    const result = await handler(ctx, req, req.params as Params);
+    res.status(result.status).json(result.body);
+  };
+
 export const withPlatform =
   (handler: PlatformHandler): RequestHandler =>
   async (req, res) => {

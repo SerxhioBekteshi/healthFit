@@ -6,6 +6,7 @@ import { AuthShell } from '@/layouts/AuthShell';
 import { roleHomePath } from '@/utils/constants/navigation';
 import { LandingPage } from '@/views/landing/LandingPage';
 import { LoginPage } from '@/views/auth/LoginPage';
+import { ForgotPasswordPage } from '@/views/auth/ForgotPasswordPage';
 import { AcceptInvitePage } from '@/views/auth/AcceptInvitePage';
 import { ClientSignUpPage } from '@/views/auth/ClientSignUpPage';
 import { SignUpPage } from '@/views/auth/SignUpPage';
@@ -77,6 +78,7 @@ export const router = createBrowserRouter([
     children: [
       { path: '/', Component: HomeRoute },
       { path: '/login', Component: LoginRoute },
+      { path: '/forgot-password', Component: ForgotPasswordPage },
       { path: '/sign-up', Component: SignUpRoute },
       { path: '/join', Component: JoinRoute },
       { path: '/join/:code', Component: JoinRoute },
@@ -89,6 +91,20 @@ export const router = createBrowserRouter([
             ...page(
               () => import('@/views/gym/GymDashboardPage'),
               'GymDashboardPage'
+            ),
+          },
+          {
+            path: '/finances/:section?',
+            ...page(
+              () => import('@/views/gym/finances/FinancesPage'),
+              'FinancesPage'
+            ),
+          },
+          {
+            path: '/plan-billing',
+            ...page(
+              () => import('@/views/gym/gym-subscriptions/PlanBillingPage'),
+              'PlanBillingPage'
             ),
           },
           {

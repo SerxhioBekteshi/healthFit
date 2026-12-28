@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm, type Resolver } from 'react-hook-form';
+import { Controller, useForm, type Resolver } from 'react-hook-form';
 import { Drawer } from '@/components/ui/Drawer';
+import { Select } from '@/components/ui/Select';
 import { FormField, fieldInputClass } from '@/components/common/FormField';
 import { t } from '@/i18n';
 import { currencyNames } from '@/utils/constants/countries';
@@ -41,6 +42,7 @@ export const PlatformPlanFormDrawer: React.FC<PlatformPlanFormDrawerProps> = ({
 }) => {
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors },
@@ -101,17 +103,12 @@ export const PlatformPlanFormDrawer: React.FC<PlatformPlanFormDrawerProps> = ({
           hint={t('A plan only fits gyms that bill in this currency.')}
           error={errors.currency?.message}
         >
-          <select
-            id="currency"
-            className={fieldInputClass}
-            {...register('currency')}
-          >
-            {Object.entries(currencyNames).map(([code, name]) => (
-              <option key={code} value={code}>
-                {name}
-              </option>
-            ))}
-          </select>
+          <Controller control={control} name="currency" render={({ field }) => (
+            <Select id="currency" label={t('Currency')} hideLabel value={field.value}
+              options={(Object.keys(currencyNames) as PlatformPlanValues['currency'][])
+                .map((value) => ({ value, label: currencyNames[value] }))}
+              onChange={field.onChange} />
+          )} />
         </FormField>
 
         <div className="grid grid-cols-2 gap-3">

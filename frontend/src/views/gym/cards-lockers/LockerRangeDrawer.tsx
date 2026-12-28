@@ -1,8 +1,9 @@
 import React, { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { FormField, fieldInputClass } from '@/components/common/FormField';
 import { Drawer } from '@/components/ui/Drawer';
+import { Select } from '@/components/ui/Select';
 import { t } from '@/i18n';
 import { genderLabels, genders } from '@/utils/constants/labels';
 import type { GymLocation } from '@gym/shared/types';
@@ -39,6 +40,7 @@ export const LockerRangeDrawer: React.FC<LockerRangeDrawerProps> = ({
 }) => {
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors },
@@ -74,17 +76,11 @@ export const LockerRangeDrawer: React.FC<LockerRangeDrawerProps> = ({
             label={t('Gym')}
             error={errors.locationId?.message}
           >
-            <select
-              id="lockerLocation"
-              className={fieldInputClass}
-              {...register('locationId')}
-            >
-              {locations.map((location) => (
-                <option key={location.id} value={location.id}>
-                  {location.name}
-                </option>
-              ))}
-            </select>
+            <Controller control={control} name="locationId" render={({ field }) => (
+              <Select id="lockerLocation" label={t('Gym')} hideLabel value={field.value}
+                options={locations.map((location) => ({ value: location.id, label: location.name }))}
+                onChange={field.onChange} />
+            )} />
           </FormField>
         ) : (
           <input type="hidden" {...register('locationId')} />
@@ -98,17 +94,11 @@ export const LockerRangeDrawer: React.FC<LockerRangeDrawerProps> = ({
             label={t('Changing room')}
             error={errors.gender?.message}
           >
-            <select
-              id="lockerGender"
-              className={fieldInputClass}
-              {...register('gender')}
-            >
-              {genders.map((value) => (
-                <option key={value} value={value}>
-                  {genderLabels[value]}
-                </option>
-              ))}
-            </select>
+            <Controller control={control} name="gender" render={({ field }) => (
+              <Select id="lockerGender" label={t('Changing room')} hideLabel value={field.value}
+                options={genders.map((value) => ({ value, label: genderLabels[value] }))}
+                onChange={field.onChange} />
+            )} />
           </FormField>
         )}
 

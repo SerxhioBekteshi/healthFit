@@ -237,11 +237,14 @@ describe('dashboardService', () => {
       status: 'pending',
     });
 
+    const location = await prisma.gymLocation.create({
+      data: { gymId: gymAId, name: 'Main' },
+    });
     const water = await prisma.product.create({
-      data: { gymId: gymAId, name: 'Water', price: '1.00', stock: 2 },
+      data: { gymId: gymAId, locationId: location.id, name: 'Water', price: '1.00', stock: 2 },
     });
     await prisma.product.create({
-      data: { gymId: gymAId, name: 'Shake', price: '4.00', stock: 50 },
+      data: { gymId: gymAId, locationId: location.id, name: 'Shake', price: '4.00', stock: 50 },
     });
     await prisma.productSale.create({
       data: {
