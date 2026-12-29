@@ -8,7 +8,6 @@ const trustProxy = Number(process.env.TRUST_PROXY ?? 0);
 const platformDomain = (process.env.PLATFORM_DOMAIN ?? 'localhost')
   .trim()
   .toLowerCase();
-const graceDays = Number(process.env.SUBSCRIPTION_GRACE_DAYS ?? 7);
 
 export const env = {
   nodeEnv: process.env.NODE_ENV ?? 'development',
@@ -65,9 +64,8 @@ export const env = {
   customDomainTarget: (
     process.env.CUSTOM_DOMAIN_TARGET ?? `cname.${platformDomain}`
   ).toLowerCase(),
-  // Days after the due date before an unpaid gym is closed.
-  subscriptionGraceDays:
-    Number.isInteger(graceDays) && graceDays >= 0 ? graceDays : 7,
+  // Keep services available through the fourteenth full calendar day after payment is due.
+  subscriptionGraceDays: 14,
   stripeSecretKey: process.env.STRIPE_SECRET_KEY ?? '',
   stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET ?? '',
   // Whether the server closes unpaid gyms by itself (every few hours); on by default in production.

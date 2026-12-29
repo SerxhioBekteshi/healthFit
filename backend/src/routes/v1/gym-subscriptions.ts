@@ -3,6 +3,7 @@ import { ok, parseBody, withBillingTenant, withPlatform } from '@/http/withTenan
 import { gymSubscriptionService } from '@/services/gym-subscriptions';
 import { subscriptionCheckoutService } from '@/services/gym-subscriptions/checkout';
 import { ValidationError } from '@/errors';
+import { cardSummarySchema } from '@gym/shared/validation/payments';
 import {
   createGymSubscriptionSchema,
   subscriptionPaymentSchema,
@@ -24,6 +25,14 @@ gymSubscriptionsRouter.post(
   withBillingTenant(async (ctx) =>
     ok(await subscriptionCheckoutService.start(ctx), 201)
   )
+);
+
+gymSubscriptionsRouter.post(
+  '/mine/demo-renewal',
+  withBillingTenant(async (ctx, req) => {
+    await subscriptionCheckoutService.demoRenew(ctx, parseBody(req, cardSummarySchema));
+    return ok(await gymSubscriptionService.mine(ctx), 201);
+  })
 );
 
 export const gymSubscriptionWebhookRouter = Router();

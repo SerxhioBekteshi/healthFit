@@ -6,7 +6,9 @@ Multi-tenant gym management platform: a Node.js REST API (`backend/`), a React +
 
 - **Super Admin**: platform owner; manages gyms and platform subscriptions
 
-Gym subscription renewals use Stripe Checkout once the initial period and setup fee have been paid. Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in `backend/.env`, register the webhook URL `/api/v1/gym-subscriptions/webhook` for `checkout.session.completed` and `checkout.session.async_payment_succeeded`, and configure the **platform's** payout bank account/IBAN in Stripe. The paying gym's IBAN is not the recipient. Without those keys the card-renewal action fails closed; development card summaries elsewhere in the app do not transfer money.
+Gym subscription renewals use Stripe Checkout once the initial period and setup fee have been paid. Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in `backend/.env`, register the webhook URL `/api/v1/gym-subscriptions/webhook` for `checkout.session.completed` and `checkout.session.async_payment_succeeded`, and configure the **platform's** payout bank account/IBAN in Stripe. The paying gym's IBAN is not the recipient. Without those keys development offers a clearly marked demo card renewal (no charge or IBAN transfer); production refuses demo renewal and disables checkout until Stripe is configured.
+
+An unpaid gym keeps its services and member access for 14 full UTC calendar days after the due date. On day 15 the overdue cron sweep disables the gym; it runs on API startup and at 00:05, 06:05, 12:05 and 18:05 UTC when `AUTO_SUSPEND_UNPAID=true` (the production default). The owner retains Plan and billing access to renew and restore service. The development default leaves the automatic sweep off; the platform owner can run the overdue sweep manually from Subscriptions.
 - **Gym Admin**: manages one gym (clients, memberships, attendance, products, programs)
 - **Client**: gym member (membership, attendance, balance, programs)
 

@@ -54,13 +54,13 @@ export const requireUser = async (req: Request): Promise<SessionUser> => {
 // Country and currency of the user's own gym: the country sets the default language, the currency never changes with it.
 export const gymLocaleOf = async (
   gymId: string | null
-): Promise<{ country: Country; currency: Currency } | null> => {
+): Promise<{ country: Country; currency: Currency; isActive: boolean; suspendedAt: Date | null } | null> => {
   if (!gymId) {
     return null;
   }
   return prisma.gym.findUnique({
     where: { id: gymId },
-    select: { country: true, currency: true },
+    select: { country: true, currency: true, isActive: true, suspendedAt: true },
   });
 };
 

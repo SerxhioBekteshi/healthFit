@@ -1,5 +1,17 @@
 // Italian. Keys are the English texts used in the app; every key must be translated (npm run i18n:check).
 export const it: Record<string, string> = {
+  'This gym is currently unavailable. Please contact the gym owner.': 'Questa palestra non è al momento disponibile. Contatta il titolare.',
+  'Your gym and its members cannot use gym services until the overdue subscription is paid. Settle the payment to restore access.': 'La palestra e i suoi iscritti non possono usare i servizi finché l’abbonamento scaduto non viene pagato. Salda il pagamento per ripristinare l’accesso.',
+  'Your payment is overdue. You have 14 full days after the due date to pay before gym services and member access are disabled.': 'Il pagamento è scaduto. Hai 14 giorni interi dalla scadenza per pagare prima che i servizi della palestra e l’accesso degli iscritti vengano disattivati.',
+  'Demo card renewal': 'Rinnovo dimostrativo con carta',
+  'Simulate a payment of {{amount}} for the next period.': 'Simula un pagamento di {{amount}} per il prossimo periodo.',
+  'Record demo renewal': 'Registra il rinnovo dimostrativo',
+  'Development demo only. No card is charged and no money is transferred to an IBAN.': 'Solo demo di sviluppo. Nessun addebito sulla carta e nessun trasferimento a un IBAN.',
+  'Demo renewal recorded. No money was transferred.': 'Rinnovo dimostrativo registrato. Nessun denaro trasferito.',
+  'Try demo card payment': 'Prova il pagamento dimostrativo con carta',
+  'Demo — no money transferred': 'Demo — nessun trasferimento di denaro',
+  'Demo card payments are only available in development without Stripe.': 'I pagamenti dimostrativi con carta sono disponibili solo in sviluppo senza Stripe.',
+  'A real card checkout already exists for this period.': 'Esiste già un pagamento reale con carta per questo periodo.',
   'Opening secure checkout.': 'Apertura del pagamento sicuro.',
   'Pay next period by card': 'Paga il prossimo periodo con carta',
   'Renewal includes the plan, hosting, mobile access and any own-domain add-on. The setup fee is not charged again.':

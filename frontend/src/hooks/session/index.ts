@@ -33,6 +33,7 @@ export const useSession = (): UseSessionResult => {
     queryKey: ['me'],
     queryFn: fetchSession,
     retry: false,
+    refetchInterval: (query) => query.state.data?.gymId ? 60_000 : false,
     // A signed-out visitor is not an error.
     meta: { silent: true },
   });

@@ -1,10 +1,12 @@
 import Stripe from 'stripe';
+import { randomUUID } from 'node:crypto';
 import type { PrismaClient } from '@prisma/client';
 import { env } from '@/config/env';
 import { prisma } from '@/db/client';
-import { ConflictError, NotFoundError, ValidationError } from '@/errors';
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '@/errors';
 import type { TenantContext } from '@/tenant/context';
 import { addDays, addMonths, todayUtc } from '@/utils/dates';
+import type { CardSummary } from '@gym/shared/types';
 import { amountDue } from './terms';
 
 interface CheckoutGateway {
@@ -35,7 +37,76 @@ const stripe = (): CheckoutGateway => {
 const advance = (date: Date, cycle: 'monthly' | 'yearly'): Date =>
   addMonths(date, cycle === 'monthly' ? 1 : 12);
 
+export const renewalCheckoutMode = (): 'demo' | 'stripe' | 'unavailable' => {
+  if (env.stripeSecretKey && env.stripeWebhookSecret) return 'stripe';
+  return env.nodeEnv === 'development' && !env.stripeSecretKey && !env.stripeWebhookSecret
+    ? 'demo'
+    : 'unavailable';
+};
+
 export const subscriptionCheckoutService = {
+  async demoRenew(ctx: TenantContext, card: CardSummary): Promise<void> {
+    if (renewalCheckoutMode() !== 'demo') {
+      throw new ForbiddenError('Demo card payments are only available in development without Stripe.');
+    }
+    await ctx.db.$transaction(async (tx) => {
+      const subscription = await tx.gymSubscription.findFirst();
+      if (!subscription) throw new NotFoundError('Subscription not found.');
+      if (
+        subscription.status !== 'active' ||
+        !subscription.setupFeePaidAt ||
+        subscription.nextPaymentDue > todayUtc()
+      ) {
+        throw new ConflictError('A paid subscription renewal is not due yet.');
+      }
+      const due = amountDue(subscription);
+      if (!due.gt(0)) throw new ValidationError('There is nothing to pay.');
+      const existingCheckout = await tx.gymSubscriptionCheckout.findFirst({
+        where: {
+          subscriptionId: subscription.id,
+          periodEnd: subscription.currentPeriodEnd,
+          sessionId: { not: null },
+        },
+      });
+      if (existingCheckout) {
+        throw new ConflictError('A real card checkout already exists for this period.');
+      }
+      const paidThrough = advance(subscription.currentPeriodEnd, subscription.cycle);
+      const claimed = await tx.gymSubscription.updateMany({
+        where: {
+          id: subscription.id,
+          status: 'active',
+          setupFeePaidAt: { not: null },
+          currentPeriodEnd: subscription.currentPeriodEnd,
+          nextPaymentDue: { lte: todayUtc() },
+          price: subscription.price,
+          customDomainPrice: subscription.customDomainPrice,
+          cycle: subscription.cycle,
+        },
+        data: { currentPeriodEnd: paidThrough, nextPaymentDue: paidThrough },
+      });
+      if (!claimed.count) {
+        throw new ConflictError('The subscription changed while recording the payment. Please retry.');
+      }
+      await tx.gymSubscriptionPayment.create({
+        data: {
+          gymId: ctx.gymId,
+          subscriptionId: subscription.id,
+          amount: due,
+          setupFeeAmount: 0,
+          paymentMethod: 'card',
+          providerReference: `DEMO-${card.brand.toUpperCase()}-${card.last4}-${randomUUID()}`,
+        },
+      });
+      if (paidThrough >= addDays(todayUtc(), -env.subscriptionGraceDays)) {
+        await tx.gym.updateMany({
+          where: { id: ctx.gymId, suspendedAt: { not: null } },
+          data: { isActive: true, suspendedAt: null },
+        });
+      }
+    });
+  },
+
   async start(
     ctx: TenantContext,
     provider: CheckoutGateway = stripe()

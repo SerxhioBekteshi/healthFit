@@ -19,6 +19,8 @@ meRouter.get('/', async (req, res) => {
       gymId: user.gymId,
       gymCountry: locale?.country ?? null,
       gymCurrency: locale?.currency ?? null,
+      gymActive: locale?.isActive ?? null,
+      gymSuspendedForNonPayment: locale?.suspendedAt !== null && locale?.suspendedAt !== undefined,
       gymTheme,
     },
   });

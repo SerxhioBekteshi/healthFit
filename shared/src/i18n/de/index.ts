@@ -1,5 +1,17 @@
 // German. Keys are the English texts used in the app; every key must be translated (npm run i18n:check).
 export const de: Record<string, string> = {
+  'This gym is currently unavailable. Please contact the gym owner.': 'Dieses Studio ist derzeit nicht verfügbar. Bitte kontaktiere die Studioleitung.',
+  'Your gym and its members cannot use gym services until the overdue subscription is paid. Settle the payment to restore access.': 'Dein Studio und seine Mitglieder können die Dienste erst wieder nutzen, wenn das überfällige Abonnement bezahlt ist. Begleiche die Zahlung, um den Zugang wiederherzustellen.',
+  'Your payment is overdue. You have 14 full days after the due date to pay before gym services and member access are disabled.': 'Deine Zahlung ist überfällig. Du hast 14 volle Tage nach dem Fälligkeitsdatum Zeit zu bezahlen, bevor Studio-Dienste und Mitgliederzugang deaktiviert werden.',
+  'Demo card renewal': 'Demo-Kartenverlängerung',
+  'Simulate a payment of {{amount}} for the next period.': 'Eine Zahlung von {{amount}} für den nächsten Zeitraum simulieren.',
+  'Record demo renewal': 'Demo-Verlängerung erfassen',
+  'Development demo only. No card is charged and no money is transferred to an IBAN.': 'Nur Entwicklungsdemo. Die Karte wird nicht belastet und es erfolgt keine Überweisung an eine IBAN.',
+  'Demo renewal recorded. No money was transferred.': 'Demo-Verlängerung erfasst. Es wurde kein Geld überwiesen.',
+  'Try demo card payment': 'Demo-Kartenzahlung ausprobieren',
+  'Demo — no money transferred': 'Demo — kein Geld überwiesen',
+  'Demo card payments are only available in development without Stripe.': 'Demo-Kartenzahlungen sind nur in der Entwicklung ohne Stripe verfügbar.',
+  'A real card checkout already exists for this period.': 'Für diesen Zeitraum gibt es bereits einen echten Kartenzahlungsvorgang.',
   'Opening secure checkout.': 'Sicherer Bezahlvorgang wird geöffnet.',
   'Pay next period by card': 'Nächsten Zeitraum per Karte bezahlen',
   'Renewal includes the plan, hosting, mobile access and any own-domain add-on. The setup fee is not charged again.':

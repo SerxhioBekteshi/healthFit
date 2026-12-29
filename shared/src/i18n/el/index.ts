@@ -1,5 +1,17 @@
 // Greek. Keys are the English texts used in the app; every key must be translated (npm run i18n:check).
 export const el: Record<string, string> = {
+  'This gym is currently unavailable. Please contact the gym owner.': 'Αυτό το γυμναστήριο δεν είναι διαθέσιμο αυτή τη στιγμή. Επικοινωνήστε με τον ιδιοκτήτη.',
+  'Your gym and its members cannot use gym services until the overdue subscription is paid. Settle the payment to restore access.': 'Το γυμναστήριό σας και τα μέλη του δεν μπορούν να χρησιμοποιήσουν τις υπηρεσίες μέχρι να πληρωθεί η εκπρόθεσμη συνδρομή. Εξοφλήστε την πληρωμή για επαναφορά της πρόσβασης.',
+  'Your payment is overdue. You have 14 full days after the due date to pay before gym services and member access are disabled.': 'Η πληρωμή σας έχει καθυστερήσει. Έχετε 14 πλήρεις ημέρες μετά την ημερομηνία λήξης για πληρωμή πριν απενεργοποιηθούν οι υπηρεσίες και η πρόσβαση των μελών.',
+  'Demo card renewal': 'Δοκιμαστική ανανέωση με κάρτα',
+  'Simulate a payment of {{amount}} for the next period.': 'Προσομοίωση πληρωμής {{amount}} για την επόμενη περίοδο.',
+  'Record demo renewal': 'Καταχώριση δοκιμαστικής ανανέωσης',
+  'Development demo only. No card is charged and no money is transferred to an IBAN.': 'Μόνο δοκιμή ανάπτυξης. Δεν χρεώνεται κάρτα και δεν μεταφέρονται χρήματα σε IBAN.',
+  'Demo renewal recorded. No money was transferred.': 'Η δοκιμαστική ανανέωση καταχωρίστηκε. Δεν μεταφέρθηκαν χρήματα.',
+  'Try demo card payment': 'Δοκιμή πληρωμής με κάρτα',
+  'Demo — no money transferred': 'Δοκιμή — δεν μεταφέρθηκαν χρήματα',
+  'Demo card payments are only available in development without Stripe.': 'Οι δοκιμαστικές πληρωμές με κάρτα είναι διαθέσιμες μόνο στην ανάπτυξη χωρίς Stripe.',
+  'A real card checkout already exists for this period.': 'Υπάρχει ήδη πραγματική πληρωμή με κάρτα για αυτή την περίοδο.',
   'Opening secure checkout.': 'Ανοίγει η ασφαλής πληρωμή.',
   'Pay next period by card': 'Πληρωμή επόμενης περιόδου με κάρτα',
   'Renewal includes the plan, hosting, mobile access and any own-domain add-on. The setup fee is not charged again.':

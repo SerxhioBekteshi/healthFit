@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { DomainDnsPanel } from '@/components/common/DomainDnsPanel';
 import { Alert } from '@/components/ui/Alert';
@@ -17,6 +17,7 @@ import {
 import { formatDateTime, formatDay, formatMoney } from '@/utils/format';
 import { limitText } from '@/utils/limits';
 import type { GymAddress, GymSubscription } from '@gym/shared/types';
+import { DemoRenewalModal } from './DemoRenewalModal';
 
 const Row: React.FC<{ label: string; children: React.ReactNode }> = ({
   label,
@@ -40,10 +41,12 @@ const Usage: React.FC<{
 
 const SubscriptionTerms: React.FC<{
   subscription: GymSubscription;
+  checkoutMode: 'demo' | 'stripe' | 'unavailable';
   isStartingRenewal: boolean;
   onRenew: () => void;
 }> = ({
   subscription,
+  checkoutMode,
   isStartingRenewal,
   onRenew,
 }) => {
@@ -90,9 +93,15 @@ const SubscriptionTerms: React.FC<{
             <p className="text-sm text-bone/65">
               {t('Renewal includes the plan, hosting, mobile access and any own-domain add-on. The setup fee is not charged again.')}
             </p>
-            <Button loading={isStartingRenewal} onClick={onRenew}>
-              {t('Pay next period by card')}
-            </Button>
+            {checkoutMode === 'unavailable' ? (
+              <Alert tone="warning">{t('Card checkout is not configured for this platform.')}</Alert>
+            ) : (
+              <Button loading={isStartingRenewal} onClick={onRenew}>
+                {checkoutMode === 'demo'
+                  ? t('Try demo card payment')
+                  : t('Pay next period by card')}
+              </Button>
+            )}
           </div>
         ) : null}
       </Card>
@@ -169,17 +178,34 @@ const Address: React.FC<{
 
 // What the gym pays the platform (read only; the platform sets the terms) and where it is reached.
 export const PlanBillingOverview: React.FC = () => {
+  const [demoOpen, setDemoOpen] = useState(false);
   const [params] = useSearchParams();
   const checkout = params.get('checkout');
   const sessionId = checkout === 'success' ? params.get('session_id') : null;
-  const { billing, isLoading, error, verifyOwnDomain, startRenewal } = useMyBilling(sessionId);
+  const { billing, isLoading, error, verifyOwnDomain, startRenewal, demoRenewal } = useMyBilling(sessionId);
   const paymentConfirmed = billing?.payments.some(
     (payment) => payment.providerReference === sessionId
   ) ?? false;
 
   return (
     <div className="space-y-5">
+      <DemoRenewalModal
+        subscription={demoOpen ? billing?.subscription ?? null : null}
+        isPending={demoRenewal.isPending}
+        error={demoRenewal.error?.message ?? null}
+        onSubmit={(card) => demoRenewal.mutate(card, { onSuccess: () => setDemoOpen(false) })}
+        onClose={() => setDemoOpen(false)}
+      />
       {error ? <Alert>{error.message}</Alert> : null}
+      {billing?.suspendedForNonPayment ? (
+        <Alert tone="warning">
+          {t('Your gym and its members cannot use gym services until the overdue subscription is paid. Settle the payment to restore access.')}
+        </Alert>
+      ) : billing?.subscription?.paymentOverdue ? (
+        <Alert tone="warning">
+          {t('Your payment is overdue. You have 14 full days after the due date to pay before gym services and member access are disabled.')}
+        </Alert>
+      ) : null}
       {checkout === 'cancelled' ? (
         <Alert tone="info">{t('Checkout cancelled. No payment was recorded.')}</Alert>
       ) : null}
@@ -196,8 +222,11 @@ export const PlanBillingOverview: React.FC = () => {
           {billing.subscription ? (
             <SubscriptionTerms
               subscription={billing.subscription}
-              isStartingRenewal={startRenewal.isPending}
-              onRenew={() => startRenewal.mutate()}
+              checkoutMode={billing.checkoutMode}
+              isStartingRenewal={startRenewal.isPending || demoRenewal.isPending}
+              onRenew={() => billing.checkoutMode === 'demo'
+                ? setDemoOpen(true)
+                : startRenewal.mutate()}
             />
           ) : (
             <Card className="!p-6 text-sm text-bone/55 lg:col-span-2">
@@ -230,6 +259,9 @@ export const PlanBillingOverview: React.FC = () => {
                       {formatMoney(payment.amount, payment.currency)}
                       {payment.setupFeeAmount > 0
                         ? ` (${t('includes setup fee')})`
+                        : ''}
+                      {payment.providerReference.startsWith('DEMO-')
+                        ? ` · ${t('Demo — no money transferred')}`
                         : ''}
                     </span>
                   </li>

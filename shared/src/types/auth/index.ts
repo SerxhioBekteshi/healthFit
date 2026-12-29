@@ -13,6 +13,8 @@ export interface User {
   gymCountry: CountryCode | null;
   // Currency of the user's gym; the same for every user of it, whatever language they pick.
   gymCurrency: CurrencyCode | null;
+  gymActive: boolean | null;
+  gymSuspendedForNonPayment: boolean;
   // The colour combination of the user's gym; `default` unless the gym has its own domain and chose one.
   gymTheme: GymThemeId;
 }

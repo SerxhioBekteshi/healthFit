@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { gymSubscriptionsService } from '@/services/gym-subscriptions';
 import { gymsService } from '@/services/gyms';
+import type { CardSummary } from '@gym/shared/types';
 import type {
   CreateGymSubscriptionValues,
   SubscriptionPaymentValues,
@@ -31,6 +32,18 @@ export const useMyBilling = (awaitingSessionId: string | null = null) => {
     onSuccess: ({ url }) => window.location.assign(url),
   });
 
+  const demoRenewal = useMutation({
+    meta: { success: 'Demo renewal recorded. No money was transferred.' },
+    mutationFn: (card: CardSummary) => gymSubscriptionsService.demoRenewal(card),
+    onSuccess: (billing) => {
+      queryClient.setQueryData(myBillingKey, billing);
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['dashboard', 'gym'] }),
+        queryClient.invalidateQueries({ queryKey: ['me'] }),
+      ]);
+    },
+  });
+
   const verifyOwnDomain = useMutation({
     meta: { success: 'Domain verified.' },
     mutationFn: () => gymsService.verifyOwnDomain(),
@@ -43,6 +56,7 @@ export const useMyBilling = (awaitingSessionId: string | null = null) => {
     error: billingQuery.error,
     verifyOwnDomain,
     startRenewal,
+    demoRenewal,
   };
 };
 

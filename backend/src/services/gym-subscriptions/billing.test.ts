@@ -1,10 +1,17 @@
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Request } from 'express';
 import { PrismaClient } from '@prisma/client';
 import Stripe from 'stripe';
-import { ConflictError, ValidationError } from '@/errors';
+import { ConflictError, ForbiddenError, ValidationError } from '@/errors';
 import { gymLocationService } from '@/services/gym-locations';
 import { gymSubscriptionService } from '@/services/gym-subscriptions';
 import { subscriptionCheckoutService } from '@/services/gym-subscriptions/checkout';
+import { renewalCheckoutMode } from '@/services/gym-subscriptions/checkout';
+import { env } from '@/config/env';
+import { getSessionUser } from '@/tenant/session';
+import { requireTenant } from '@/tenant/context';
+
+vi.mock('@/tenant/session', () => ({ getSessionUser: vi.fn() }));
 import { platformPlanService } from '@/services/platform-plans';
 import { gymService } from '@/services/gyms';
 import type { PlatformContext, TenantContext } from '@/tenant/context';
@@ -125,6 +132,72 @@ describe('subscription setup fee and add-on', () => {
       }),
     });
 
+    describe('development demo renewal', () => {
+      const original = {
+        nodeEnv: env.nodeEnv,
+        stripeSecretKey: env.stripeSecretKey,
+        stripeWebhookSecret: env.stripeWebhookSecret,
+      };
+      beforeEach(() => {
+        env.nodeEnv = 'development';
+        env.stripeSecretKey = '';
+        env.stripeWebhookSecret = '';
+      });
+      afterEach(() => Object.assign(env, original));
+
+      it('records exactly one due recurring period without setup fee or provider charge', async () => {
+        const created = await gymSubscriptionService.create(platform, subscriptionInput({
+          setupFee: 300,
+          customDomainPrice: 20,
+          startDate: isoDay(-47),
+        }));
+        const ctx = adminOf(gymId);
+        const card = { brand: 'visa' as const, last4: '4242' };
+        await expect(subscriptionCheckoutService.demoRenew(ctx, card)).rejects.toBeInstanceOf(ConflictError);
+        await gymSubscriptionService.recordPayment(platform, created.id, { paymentMethod: 'bank_transfer' });
+        expect(await gymSubscriptionService.suspendOverdue(platform)).toEqual({ suspended: 1 });
+
+        await subscriptionCheckoutService.demoRenew(ctx, card);
+        const payments = await prisma.gymSubscriptionPayment.findMany({ where: { gymId }, orderBy: { paidAt: 'asc' } });
+        expect(payments).toHaveLength(2);
+        expect(payments[1].amount.toNumber()).toBe(120);
+        expect(payments[1].setupFeeAmount.toNumber()).toBe(0);
+        expect(payments[1].providerReference).toMatch(/^DEMO-VISA-4242-/);
+        expect((await gymSubscriptionService.mine(ctx)).subscription?.renewalAvailable).toBe(false);
+        expect(await prisma.gym.findUniqueOrThrow({ where: { id: gymId } })).toMatchObject({
+          isActive: true,
+          suspendedAt: null,
+        });
+        await expect(subscriptionCheckoutService.demoRenew(ctx, card)).rejects.toBeInstanceOf(ConflictError);
+        expect(await prisma.gymSubscriptionPayment.count({ where: { gymId } })).toBe(2);
+      });
+
+      it('blocks another gym and rejects the demo in production or when Stripe is configured', async () => {
+        const created = await gymSubscriptionService.create(platform, subscriptionInput({
+          setupFee: 100,
+          startDate: isoDay(-35),
+        }));
+        await gymSubscriptionService.recordPayment(platform, created.id, { paymentMethod: 'bank_transfer' });
+        const other = await prisma.gym.create({ data: { name: 'Other' } });
+        const card = { brand: 'mastercard' as const, last4: '4444' };
+        await expect(subscriptionCheckoutService.demoRenew(adminOf(other.id), card)).rejects.toThrow('Subscription not found.');
+
+        try {
+          env.nodeEnv = 'production';
+          expect(renewalCheckoutMode()).toBe('unavailable');
+          await expect(subscriptionCheckoutService.demoRenew(adminOf(gymId), card)).rejects.toBeInstanceOf(ForbiddenError);
+          env.nodeEnv = 'development';
+          env.stripeSecretKey = 'sk_test_configured';
+          env.stripeWebhookSecret = 'whsec_configured';
+          expect(renewalCheckoutMode()).toBe('stripe');
+          await expect(subscriptionCheckoutService.demoRenew(adminOf(gymId), card)).rejects.toBeInstanceOf(ForbiddenError);
+        } finally {
+          Object.assign(env, original);
+        }
+        expect(await prisma.gymSubscriptionPayment.count({ where: { gymId } })).toBe(1);
+      });
+    });
+
     it('only offers a due, already-paid period to the owning gym and quotes no setup fee', async () => {
       const subscription = await gymSubscriptionService.create(
         platform,
@@ -140,6 +213,9 @@ describe('subscription setup fee and add-on', () => {
       expect((await gymSubscriptionService.mine(admin)).subscription).toMatchObject({
         amountDue: 120,
         renewalAvailable: true,
+      });
+      expect(await gymSubscriptionService.suspendOverdue(platform)).toEqual({
+        suspended: 0,
       });
       expect(await subscriptionCheckoutService.start(admin, provider)).toEqual({
         url: 'https://checkout.stripe.com/test',
@@ -158,7 +234,7 @@ describe('subscription setup fee and add-on', () => {
     it('settles only a signed, paid, matching checkout once', async () => {
       const subscription = await gymSubscriptionService.create(
         platform,
-        subscriptionInput({ setupFee: 300, customDomainPrice: 20, startDate: isoDay(-39) })
+        subscriptionInput({ setupFee: 300, customDomainPrice: 20, startDate: isoDay(-47) })
       );
       await gymSubscriptionService.recordPayment(platform, subscription.id, { paymentMethod: 'bank_transfer' });
       expect(await gymSubscriptionService.suspendOverdue(platform)).toEqual({ suspended: 1 });
@@ -374,11 +450,59 @@ describe('closing unpaid gyms', () => {
     expect(gym).toMatchObject({ isActive: true, suspendedAt: null });
   });
 
+  it('keeps services active for fourteen full days after the due date and closes on day fifteen', async () => {
+    const dueDate = isoDay(-14);
+    await gymSubscriptionService.create(
+      platform,
+      subscriptionInput({ startDate: dueDate })
+    );
+    expect((await gymSubscriptionService.mine(adminOf(gymId))).subscription).toMatchObject({
+      paymentOverdue: true,
+      status: 'trialing',
+    });
+    const today = new Date(`${isoDay(0)}T00:00:00.000Z`);
+    expect(await gymSubscriptionService.suspendOverdue(platform, today)).toEqual({
+      suspended: 0,
+    });
+    expect((await prisma.gym.findUniqueOrThrow({ where: { id: gymId } })).isActive).toBe(true);
+    expect(await gymSubscriptionService.suspendOverdue(platform, new Date(today.getTime() + 86_400_000))).toEqual({
+      suspended: 1,
+    });
+    expect((await prisma.gym.findUniqueOrThrow({ where: { id: gymId } })).isActive).toBe(false);
+  });
+
+  it('denies suspended members and ordinary owner routes but lets the owner reach billing', async () => {
+    await prisma.gym.update({
+      where: { id: gymId },
+      data: { isActive: false, suspendedAt: new Date() },
+    });
+    const request = {} as Request;
+    vi.mocked(getSessionUser).mockResolvedValue(adminOf(gymId).user);
+    await expect(requireTenant(request, ['gym_admin'])).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(requireTenant(request, ['gym_admin'], true)).resolves.toMatchObject({
+      gymId,
+      role: 'gym_admin',
+    });
+
+    vi.mocked(getSessionUser).mockResolvedValue({
+      ...adminOf(gymId).user,
+      role: 'client',
+    });
+    await expect(requireTenant(request, ['client'], true)).rejects.toBeInstanceOf(ForbiddenError);
+    await prisma.gym.update({
+      where: { id: gymId },
+      data: { suspendedAt: null },
+    });
+    vi.mocked(getSessionUser).mockResolvedValue(adminOf(gymId).user);
+    await expect(requireTenant(request, ['gym_admin'], true)).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
   it('leaves recent, free and manually closed gyms alone', async () => {
     await gymSubscriptionService.create(
       platform,
       subscriptionInput({ price: 0, startDate: isoDay(-60) })
     );
+    expect((await gymSubscriptionService.mine(adminOf(gymId))).subscription?.paymentOverdue).toBe(false);
     expect(await gymSubscriptionService.suspendOverdue(platform)).toEqual({
       suspended: 0,
     });
@@ -390,6 +514,32 @@ describe('closing unpaid gyms', () => {
     );
     expect(await gymSubscriptionService.suspendOverdue(platform)).toEqual({
       suspended: 0,
+    });
+  });
+
+  it('still suspends when only an unpaid setup fee or domain add-on is due', async () => {
+    const created = await gymSubscriptionService.create(
+      platform,
+      subscriptionInput({ price: 0, setupFee: 50, startDate: isoDay(-20) })
+    );
+    expect(await gymSubscriptionService.suspendOverdue(platform)).toEqual({
+      suspended: 1,
+    });
+    await prisma.gym.update({
+      where: { id: gymId },
+      data: { isActive: true, suspendedAt: null },
+    });
+    await gymSubscriptionService.update(platform, created.id, {
+      planId: null,
+      planName: 'Pro',
+      cycle: 'monthly',
+      price: 0,
+      setupFee: 0,
+      maxLocations: null,
+      customDomainPrice: 10,
+    });
+    expect(await gymSubscriptionService.suspendOverdue(platform)).toEqual({
+      suspended: 1,
     });
   });
 

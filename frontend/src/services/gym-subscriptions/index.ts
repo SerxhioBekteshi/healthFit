@@ -4,6 +4,7 @@ import type {
   GymSubscriptionPayment,
   MyGymBilling,
   SuspendOverdueResult,
+  CardSummary,
 } from '@gym/shared/types';
 import type {
   CreateGymSubscriptionValues,
@@ -17,6 +18,8 @@ export const gymSubscriptionsService = {
   mine: () => apiClient.get<MyGymBilling>('/gym-subscriptions/mine'),
   startRenewal: () =>
     apiClient.post<{ url: string }>('/gym-subscriptions/mine/checkout'),
+  demoRenewal: (card: CardSummary) =>
+    apiClient.post<MyGymBilling>('/gym-subscriptions/mine/demo-renewal', card),
   payments: () => apiClient.get<GymSubscriptionPayment[]>('/billings'),
   create: (input: CreateGymSubscriptionValues) =>
     apiClient.post<GymSubscription>('/gym-subscriptions', input),

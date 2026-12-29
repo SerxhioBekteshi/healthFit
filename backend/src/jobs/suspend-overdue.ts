@@ -1,11 +1,9 @@
+import cron from 'node-cron';
 import { env } from '@/config/env';
 import { prisma } from '@/db/client';
 import { gymSubscriptionService } from '@/services/gym-subscriptions';
 
-const SIX_HOURS = 6 * 60 * 60 * 1000;
-
-// Closes gyms whose subscription is unpaid past the grace period. Idempotent, so several API
-// instances running it at once do no harm.
+// Check on startup and every six hours (UTC); the service's conditional update is idempotent.
 export const startSuspendOverdueJob = (): void => {
   if (!env.autoSuspendUnpaid) {
     return;
@@ -23,5 +21,5 @@ export const startSuspendOverdueJob = (): void => {
     );
   };
   run();
-  setInterval(run, SIX_HOURS).unref();
+  cron.schedule('5 */6 * * *', run, { timezone: 'Etc/UTC' });
 };

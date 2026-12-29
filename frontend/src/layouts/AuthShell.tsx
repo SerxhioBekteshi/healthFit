@@ -2,7 +2,9 @@ import React, { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { BaseLayout } from '@/layouts/BaseLayout';
 import { PageSkeleton } from '@/components/ui/PageSkeleton';
+import { Alert } from '@/components/ui/Alert';
 import { useSession } from '@/hooks/session';
+import { t } from '@/i18n';
 import type { UserRole } from '@gym/shared/types';
 import {
   communityNavigationItems,
@@ -36,8 +38,14 @@ export const AuthShell: React.FC<AuthShellProps> = ({ role, children }) => {
       navigate(isCommunity ? communityPath : roleHomePath.client, {
         replace: true,
       });
+    } else if (
+      role === 'gym_admin' &&
+      user.gymSuspendedForNonPayment &&
+      pathname !== '/plan-billing'
+    ) {
+      navigate('/plan-billing', { replace: true });
     }
-  }, [isLoading, user, role, misplaced, isCommunity, navigate]);
+  }, [isLoading, user, role, misplaced, isCommunity, pathname, navigate]);
 
   if (!user || user.role !== role || misplaced) {
     return (
@@ -47,12 +55,31 @@ export const AuthShell: React.FC<AuthShellProps> = ({ role, children }) => {
     );
   }
 
+  if (role === 'gym_admin' && user.gymSuspendedForNonPayment && pathname !== '/plan-billing') {
+    return <PageSkeleton />;
+  }
+
+  if (user.gymActive === false && (role === 'client' || !user.gymSuspendedForNonPayment)) {
+    return (
+      <BaseLayout
+        role={user.role}
+        userName={user.fullName}
+        userEmail={user.email}
+        navigation={[]}
+      >
+        <Alert tone="warning">
+          {t('This gym is currently unavailable. Please contact the gym owner.')}
+        </Alert>
+      </BaseLayout>
+    );
+  }
+
   return (
     <BaseLayout
       role={user.role}
       userName={user.fullName}
       userEmail={user.email}
-      navigation={isCommunity ? communityNavigationItems : undefined}
+      navigation={user.gymSuspendedForNonPayment ? [] : isCommunity ? communityNavigationItems : undefined}
     >
       {children}
     </BaseLayout>

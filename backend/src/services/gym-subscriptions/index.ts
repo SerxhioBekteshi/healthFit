@@ -28,6 +28,7 @@ import {
   toPaymentDto,
   type SubscriptionUsage,
 } from './terms';
+import { renewalCheckoutMode } from './checkout';
 
 export { amountDue, effectiveSubscriptionStatus } from './terms';
 
@@ -291,21 +292,21 @@ export const gymSubscriptionService = {
     today: Date = todayUtc()
   ): Promise<SuspendOverdueResult> {
     const cutoff = addDays(today, -env.subscriptionGraceDays);
-    const overdue = await ctx.db.gymSubscription.findMany({
-      where: {
-        status: { in: ['trialing', 'active'] },
-        nextPaymentDue: { lt: cutoff },
-        gym: { isActive: true },
-      },
-    });
-    const gymIds = overdue
-      .filter((row) => amountDue(row).gt(0))
-      .map((row) => row.gymId);
-    if (gymIds.length === 0) {
-      return { suspended: 0 };
-    }
     const result = await ctx.db.gym.updateMany({
-      where: { id: { in: gymIds }, isActive: true },
+      where: {
+        isActive: true,
+        subscriptions: {
+          some: {
+            status: { in: ['trialing', 'active'] },
+            nextPaymentDue: { lt: cutoff },
+            OR: [
+              { price: { gt: 0 } },
+              { customDomainPrice: { gt: 0 } },
+              { setupFeePaidAt: null, setupFee: { gt: 0 } },
+            ],
+          },
+        },
+      },
       data: { isActive: false, suspendedAt: new Date() },
     });
     return { suspended: result.count };
@@ -340,6 +341,8 @@ export const gymSubscriptionService = {
       subscription: subscription ? toDto(subscription, { locations }) : null,
       payments: payments.map(toPaymentDto),
       address: addressOf(gym, subscription?.customDomainPrice != null),
+      checkoutMode: renewalCheckoutMode(),
+      suspendedForNonPayment: gym.suspendedAt !== null,
     };
   },
 };

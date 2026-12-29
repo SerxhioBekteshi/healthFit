@@ -1,5 +1,17 @@
 // Albanian. Keys are the English texts used in the app; every key must be translated (npm run i18n:check).
 export const sq: Record<string, string> = {
+  'This gym is currently unavailable. Please contact the gym owner.': 'Kjo palestër është përkohësisht e padisponueshme. Kontaktoni pronarin e palestrës.',
+  'Your gym and its members cannot use gym services until the overdue subscription is paid. Settle the payment to restore access.': 'Palestra dhe anëtarët e saj nuk mund të përdorin shërbimet derisa të paguhet abonimi i vonuar. Shlyeni pagesën për të rikthyer aksesin.',
+  'Your payment is overdue. You have 14 full days after the due date to pay before gym services and member access are disabled.': 'Pagesa juaj është vonuar. Keni 14 ditë të plota pas afatit për të paguar përpara se shërbimet e palestrës dhe aksesi i anëtarëve të çaktivizohen.',
+  'Demo card renewal': 'Rinovim demonstrues me kartë',
+  'Simulate a payment of {{amount}} for the next period.': 'Simulo pagesën prej {{amount}} për periudhën e ardhshme.',
+  'Record demo renewal': 'Regjistro rinovimin demonstrues',
+  'Development demo only. No card is charged and no money is transferred to an IBAN.': 'Vetëm demonstrim zhvillimi. Karta nuk debitohet dhe nuk transferohen para në IBAN.',
+  'Demo renewal recorded. No money was transferred.': 'Rinovimi demonstrues u regjistrua. Nuk u transferuan para.',
+  'Try demo card payment': 'Provo pagesën demonstrative me kartë',
+  'Demo — no money transferred': 'Demonstrim — pa transferim parash',
+  'Demo card payments are only available in development without Stripe.': 'Pagesat demonstrative me kartë janë të disponueshme vetëm në zhvillim pa Stripe.',
+  'A real card checkout already exists for this period.': 'Për këtë periudhë ekziston tashmë një pagesë reale me kartë.',
   'Opening secure checkout.': 'Po hapet pagesa e sigurt.',
   'Pay next period by card': 'Paguaj periudhën e ardhshme me kartë',
   'Renewal includes the plan, hosting, mobile access and any own-domain add-on. The setup fee is not charged again.':

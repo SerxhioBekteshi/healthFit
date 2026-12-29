@@ -60,6 +60,10 @@ export const toDto = (
   maxLocations: row.maxLocations,
   customDomainPrice: row.customDomainPrice?.toNumber() ?? null,
   amountDue: amountDue(row).toNumber(),
+  paymentOverdue:
+    (row.status === 'active' || row.status === 'trialing') &&
+    row.nextPaymentDue < todayUtc() &&
+    amountDue(row).gt(0),
   renewalAvailable:
     row.status === 'active' &&
     row.setupFeePaidAt !== null &&
